@@ -14,14 +14,14 @@ class OperatorTest extends TestCase
         $qb = QueryBuilder::create();
         $and = $qb->and(
             '1 = 1',
-            '2 <> 3'
+            '2 <> 3',
         );
         $this->assertFalse($and->hasValue());
         $this->assertEquals('(1 = 1 AND 2 <> 3)', (string)$and);
 
         $and2 = $qb->and(
             '1 = 1',
-            $qb->and('2 <> 3', '3 < 4')
+            $qb->and('2 <> 3', '3 < 4'),
         );
         $this->assertEquals('(1 = 1 AND (2 <> 3 AND 3 < 4))', (string)$and2);
         $and3 = $qb->and(
@@ -186,14 +186,14 @@ class OperatorTest extends TestCase
         $qb = QueryBuilder::create();
         $and = $qb->or(
             '1 = 1',
-            '2 <> 3'
+            '2 <> 3',
         );
         $this->assertFalse($and->hasValue());
         $this->assertEquals('(1 = 1 OR 2 <> 3)', (string)$and);
 
         $and2 = $qb->or(
             '1 = 1',
-            $qb->or('2 <> 3', '3 < 4')
+            $qb->or('2 <> 3', '3 < 4'),
         );
         $this->assertEquals('(1 = 1 OR (2 <> 3 OR 3 < 4))', (string)$and2);
         $and3 = $qb->or(

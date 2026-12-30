@@ -1,133 +1,131 @@
 <?php
+
 class DatabaseLoader
 {
-	static $instances = [];
+    public static $instances = [];
 
-	public function __construct(private $db)
-	{
-		if (!isset(static::$instances[$this->db->protocol])) {
+    public function __construct(private $db)
+    {
+        if (!isset(static::$instances[$this->db->protocol])) {
             static::$instances[$this->db->protocol] = 0;
         }
-        if (static::$instances[$this->db->protocol]++ == 0)
-		{
-			// drop and re-create the tables one time only
-			$this->drop_tables();
-			$this->exec_sql_script($this->db->protocol);
-		}
-	}
 
-	public function reset_table_data()
-	{
-		foreach ($this->get_fixture_tables() as $table)
-		{
-			if ($this->db->protocol == 'oci' && $table == 'rm-bldg') {
+        if (static::$instances[$this->db->protocol]++ == 0) {
+            // drop and re-create the tables one time only
+            $this->drop_tables();
+            $this->exec_sql_script($this->db->protocol);
+        }
+    }
+
+    public function reset_table_data()
+    {
+        foreach ($this->get_fixture_tables() as $table) {
+            if ($this->db->protocol == 'oci' && $table == 'rm-bldg') {
                 continue;
             }
 
-			$this->db->query('DELETE FROM ' . $this->quote_name($table));
-			$this->load_fixture_data($table);
-		}
+            $this->db->query('DELETE FROM ' . $this->quote_name($table));
+            $this->load_fixture_data($table);
+        }
 
-		$after_fixtures = $this->db->protocol.'-after-fixtures';
-		try {
-			$this->exec_sql_script($after_fixtures);
-		} catch (Exception) {
-			// pass
-		}
-	}
+        $after_fixtures = $this->db->protocol . '-after-fixtures';
+        try {
+            $this->exec_sql_script($after_fixtures);
+        }
+        catch (Exception) {
+            // pass
+        }
+    }
 
-	public function drop_tables()
-	{
-		$tables = $this->db->tables();
+    public function drop_tables()
+    {
+        $tables = $this->db->tables();
 
-		foreach ($this->get_fixture_tables() as $table)
-		{
-			if ($this->db->protocol == 'oci')
-			{
-				$table = strtoupper((string) $table);
+        foreach ($this->get_fixture_tables() as $table) {
+            if ($this->db->protocol == 'oci') {
+                $table = strtoupper((string)$table);
 
-				if ($table === 'RM-BLDG') {
+                if ($table === 'RM-BLDG') {
                     continue;
                 }
-			}
+            }
 
-			if (in_array($table,$tables)) {
+            if (in_array($table, $tables)) {
                 $this->db->query('DROP TABLE ' . $this->quote_name($table));
             }
 
-			if ($this->db->protocol == 'oci')
-			{
-				try {
-					$this->db->query("DROP SEQUENCE {$table}_seq");
-				} catch (ActiveRecord\DatabaseException) {
-					// ignore
-				}
-			}
-		}
-	}
+            if ($this->db->protocol == 'oci') {
+                try {
+                    $this->db->query("DROP SEQUENCE {$table}_seq");
+                }
+                catch (ActiveRecord\DatabaseException) {
+                    // ignore
+                }
+            }
+        }
+    }
 
-	public function exec_sql_script($file)
-	{
-		foreach (explode(';',(string) $this->get_sql($file)) as $sql)
-		{
-			if (trim($sql) !== '') {
+    public function exec_sql_script($file)
+    {
+        foreach (explode(';', (string)$this->get_sql($file)) as $sql) {
+            if (trim($sql) !== '') {
                 $this->db->query($sql);
             }
-		}
-	}
+        }
+    }
 
-	public function get_fixture_tables()
-	{
-		$tables = [];
+    public function get_fixture_tables()
+    {
+        $tables = [];
 
-		foreach (glob(__DIR__ . '/../fixtures/*.csv') as $file)
-		{
-			$info = pathinfo($file);
-			$tables[] = $info['filename'];
-		}
+        foreach (glob(__DIR__ . '/../fixtures/*.csv') as $file) {
+            $info = pathinfo($file);
+            $tables[] = $info['filename'];
+        }
 
-		return $tables;
-	}
+        return $tables;
+    }
 
-	public function get_sql($file)
-	{
-		$file = __DIR__ . "/../sql/$file.sql";
+    public function get_sql($file)
+    {
+        $file = __DIR__ . "/../sql/$file.sql";
 
-		if (!file_exists($file)) {
+        if (!file_exists($file)) {
             throw new Exception("File not found: $file");
         }
 
-		return file_get_contents($file);
-	}
+        return file_get_contents($file);
+    }
 
-	public function load_fixture_data($table)
-	{
-		$fp = fopen(__DIR__ . "/../fixtures/$table.csv",'r');
-		$fields = fgetcsv($fp, escape: '\\');
+    public function load_fixture_data($table)
+    {
+        $fp = fopen(__DIR__ . "/../fixtures/$table.csv", 'r');
+        $fields = fgetcsv($fp, escape: '\\');
 
-		if ($fields !== false)
-		{
-			$markers = implode(',',array_fill(0,count($fields),'?'));
-			$table = $this->quote_name($table);
+        if ($fields !== false) {
+            $markers = implode(',', array_fill(0, count($fields), '?'));
+            $table = $this->quote_name($table);
 
-			foreach ($fields as &$name)
-				$name = $this->quote_name(trim((string) $name));
+            foreach ($fields as &$name) {
+                $name = $this->quote_name(trim((string)$name));
+            }
 
-			$fields = implode(',',$fields);
+            $fields = implode(',', $fields);
 
-			while (($values = fgetcsv($fp, escape: '\\')))
-				$this->db->query("INSERT INTO $table($fields) VALUES($markers)",$values);
-		}
-		fclose($fp);
-	}
-
-	public function quote_name($name)
-	{
-		if ($this->db->protocol == 'oci') {
-            $name = strtoupper((string) $name);
+            while (($values = fgetcsv($fp, escape: '\\'))) {
+                $this->db->query("INSERT INTO $table($fields) VALUES($markers)", $values);
+            }
         }
 
-		return $this->db->quote_name($name);
-	}
+        fclose($fp);
+    }
+
+    public function quote_name($name)
+    {
+        if ($this->db->protocol == 'oci') {
+            $name = strtoupper((string)$name);
+        }
+
+        return $this->db->quote_name($name);
+    }
 }
-?>

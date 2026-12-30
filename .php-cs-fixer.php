@@ -8,7 +8,7 @@ require_once __DIR__ . '/vendor/autoload.php';
 $finder = (new PhpCsFixer\Finder())
     ->in(__DIR__ . '/src')
     ->in(__DIR__ . '/lib')
-    ->exclude([__DIR__ . '/tests'])
+    ->in(__DIR__ . '/test')
 ;
 
 return (new PhpCsFixer\Config())

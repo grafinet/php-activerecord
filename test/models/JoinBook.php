@@ -1,8 +1,8 @@
 <?php
+
 class JoinBook extends ActiveRecord\Model
 {
-	static $table_name = 'books';
+    public static $table_name = 'books';
 
-	static $belongs_to = [];
+    public static $belongs_to = [];
 };
-?>

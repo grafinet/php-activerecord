@@ -39,13 +39,14 @@ class QueryBuilderTest extends TestCase
             ->toOptionsArray();
         $this->assertArrayHasKey('joins', $options);
         $this->assertArrayHasKey('conditions', $options);
-        $this->assertEquals(<<<EOJ
+        $this->assertEquals(
+            <<<EOJ
 JOIN table
 LEFT JOIN table_left ON(table_left.id = table.id)
 RIGHT JOIN table_right
 INNER JOIN table_inner ON(table_inner.id = ?)
 EOJ,
-            $options['joins']
+            $options['joins'],
         );
         $this->assertEquals(['(1=1)', 42], $options['conditions']);
 
@@ -91,7 +92,7 @@ EOJ,
                 $qb->and(
                     $qb->neq('a', 3),
                     $qb->neq('b', 4),
-                )
+                ),
             )
             ->toOptionsArray();
         $this->assertEquals('(a != ? AND b != ?)', $options4['having']);
@@ -100,7 +101,7 @@ EOJ,
         $this->expectExceptionMessage('Unsupported operator type PhpActiveRecordQueryBuilder\\Operator\\In for method PhpActiveRecordQueryBuilder\\QueryBuilder::having');
         QueryBuilder::create()
             ->having(
-                $qb->in('e', [1,2,3])
+                $qb->in('e', [1,2,3]),
             )
             ->toOptionsArray();
     }
@@ -167,8 +168,8 @@ EOJ,
             ->where(
                 $qb->or(
                     $qb->eq('b', 2),
-                    $qb->eq('c', 3)
-                )
+                    $qb->eq('c', 3),
+                ),
             )
             ->toOptionsArray();
         $this->assertEquals(['((b = ? OR c = ?))', 2, 3], $options4['conditions']);
@@ -184,7 +185,7 @@ EOJ,
             ->rightJoin('table3 tb3', 'tb3.table_id = tb1.id')
             ->join('table3 tb4', $qb->and(
                 'tb4.id = tb2.id',
-                $qb->eq('tb4.group', 'test123')
+                $qb->eq('tb4.group', 'test123'),
             ), 'INNER')
             ->where($qb->neq('tb.published_at', null))
             ->andWhere('tb3.active')
@@ -192,7 +193,7 @@ EOJ,
             ->andWhere($qb->notIn('tb3.status', ['draft', 'pending']))
             ->andWhere($qb->or(
                 $qb->eq('tb.deleted_at', null),
-                $qb->eq('tb2.user_id', 666)
+                $qb->eq('tb2.user_id', 666),
             ))
             ->andWhere($qb->and(
                 $qb->gte('tb.id', 2137),
@@ -237,8 +238,8 @@ INNER JOIN table3 tb4 ON((tb4.id = tb2.id AND tb4.group = ?))',
                 10,
                 20,
                 100,
-                200
-            ]
+                200,
+            ],
         ], $options);
     }
 
@@ -283,6 +284,7 @@ INNER JOIN table3 tb4 ON((tb4.id = tb2.id AND tb4.group = ?))',
             $a = new Author($author);
             $a->save();
         }
+
         $qb = QueryBuilder::create(Author::class);
         $qb->where('author_id > 20');
         $updated_name = 'Updated ' . date('YmdHis');

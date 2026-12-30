@@ -1,4 +1,5 @@
 <?php
+
 use ActiveRecord\Cache;
 
 /**
@@ -6,148 +7,149 @@ use ActiveRecord\Cache;
  */
 class CacheModelTest extends DatabaseTest
 {
-	#[\Override]
-    public function set_up($connection_name=null)
-	{
-		if (!extension_loaded('memcache'))
-		{
-			$this->markTestSkipped('The memcache extension is not available');
-			return;
-		}
-		parent::set_up($connection_name);
-		ActiveRecord\Config::instance()->set_cache('memcache://localhost');
-	}
+    #[\Override]
+    public function set_up($connection_name = null)
+    {
+        if (!extension_loaded('memcache')) {
+            $this->markTestSkipped('The memcache extension is not available');
+            return;
+        }
 
-	protected static function set_method_public($className, $methodName)
-	{
-		$class = new ReflectionClass($className);
-		return $class->getMethod($methodName);
-	}
+        parent::set_up($connection_name);
+        ActiveRecord\Config::instance()->set_cache('memcache://localhost');
+    }
 
-	#[\Override]
+    protected static function set_method_public($className, $methodName)
+    {
+        $class = new ReflectionClass($className);
+        return $class->getMethod($methodName);
+    }
+
+    #[\Override]
     public function tear_down()
-	{
-		Cache::flush();
-		Cache::initialize(null);
-	}
+    {
+        Cache::flush();
+        Cache::initialize(null);
+    }
 
-	public function test_default_expire()
-	{
-		$this->assert_equals(30,Author::table()->cache_model_expire);
-	}
+    public function test_default_expire()
+    {
+        $this->assert_equals(30, Author::table()->cache_model_expire);
+    }
 
-	public function test_explicit_expire()
-	{
-		$this->assert_equals(2592000,Publisher::table()->cache_model_expire);
-	}
+    public function test_explicit_expire()
+    {
+        $this->assert_equals(2592000, Publisher::table()->cache_model_expire);
+    }
 
-	public function test_cache_key()
-	{
-		$method = $this->set_method_public('Author', 'cache_key');
-		$author = Author::first();
+    public function test_cache_key()
+    {
+        $method = $this->set_method_public('Author', 'cache_key');
+        $author = Author::first();
 
-		$this->assert_equals("Author-1", $method->invokeArgs($author, []));
-	}
+        $this->assert_equals("Author-1", $method->invokeArgs($author, []));
+    }
 
-	public function test_model_cache_find_by_pk()
-	{
-		$publisher = Publisher::find(1);
-		$method = $this->set_method_public('Publisher', 'cache_key');
-		$cache_key = $method->invokeArgs($publisher, []);
-		$from_cache = Cache::$adapter->read($cache_key);
+    public function test_model_cache_find_by_pk()
+    {
+        $publisher = Publisher::find(1);
+        $method = $this->set_method_public('Publisher', 'cache_key');
+        $cache_key = $method->invokeArgs($publisher, []);
+        $from_cache = Cache::$adapter->read($cache_key);
 
-		$this->assertEquals($publisher->name, $from_cache->name);
-	}
+        $this->assertEquals($publisher->name, $from_cache->name);
+    }
 
-	public function test_model_cache_new()
-	{
-		$publisher = new Publisher([
-			'name' => 'HarperCollins'
-		]);
-		$publisher->save();
+    public function test_model_cache_new()
+    {
+        $publisher = new Publisher([
+            'name' => 'HarperCollins',
+        ]);
+        $publisher->save();
 
-		$method = $this->set_method_public('Publisher', 'cache_key');
-		$cache_key = $method->invokeArgs($publisher, []);
+        $method = $this->set_method_public('Publisher', 'cache_key');
+        $cache_key = $method->invokeArgs($publisher, []);
 
-		// Model is cached on first find
-		$actual = Publisher::find($publisher->id);
-		$from_cache = Cache::$adapter->read($cache_key);
+        // Model is cached on first find
+        $actual = Publisher::find($publisher->id);
+        $from_cache = Cache::$adapter->read($cache_key);
 
-		$this->assertEquals($actual, $from_cache);
-	}
+        $this->assertEquals($actual, $from_cache);
+    }
 
-	public function test_model_cache_find()
-	{
-		$method = $this->set_method_public('Publisher', 'cache_key');
-		$publishers = Publisher::all();
+    public function test_model_cache_find()
+    {
+        $method = $this->set_method_public('Publisher', 'cache_key');
+        $publishers = Publisher::all();
 
-		foreach($publishers as $publisher)
-		{
-			$cache_key = $method->invokeArgs($publisher, []);
-			$from_cache = Cache::$adapter->read($cache_key);
+        foreach ($publishers as $publisher) {
+            $cache_key = $method->invokeArgs($publisher, []);
+            $from_cache = Cache::$adapter->read($cache_key);
 
-			$this->assertEquals($publisher->name, $from_cache->name);
-		}
-	}
+            $this->assertEquals($publisher->name, $from_cache->name);
+        }
+    }
 
-	public function test_regular_models_not_cached()
-	{
-		$method = $this->set_method_public('Author', 'cache_key');
-		$author = Author::first();
-		$cache_key = $method->invokeArgs($author, []);
-		$this->assertFalse(Cache::$adapter->read($cache_key));
-	}
+    public function test_regular_models_not_cached()
+    {
+        $method = $this->set_method_public('Author', 'cache_key');
+        $author = Author::first();
+        $cache_key = $method->invokeArgs($author, []);
+        $this->assertFalse(Cache::$adapter->read($cache_key));
+    }
 
-	public function test_model_delete_from_cache()
-	{
-		$method = $this->set_method_public('Publisher', 'cache_key');
-		$publisher = Publisher::find(1);
-		$cache_key = $method->invokeArgs($publisher, []);
+    public function test_model_delete_from_cache()
+    {
+        $method = $this->set_method_public('Publisher', 'cache_key');
+        $publisher = Publisher::find(1);
+        $cache_key = $method->invokeArgs($publisher, []);
 
-		$publisher->delete();
+        $publisher->delete();
 
-		// at this point, the cached record should be gone
-		$this->assertFalse(Cache::$adapter->read($cache_key));
+        // at this point, the cached record should be gone
+        $this->assertFalse(Cache::$adapter->read($cache_key));
 
-	}
+    }
 
-	public function test_model_update_cache(){
-		$method = $this->set_method_public('Publisher', 'cache_key');
+    public function test_model_update_cache()
+    {
+        $method = $this->set_method_public('Publisher', 'cache_key');
 
-		$publisher = Publisher::find(1);
-		$cache_key = $method->invokeArgs($publisher, []);
-		$this->assertEquals('Random House', $publisher->name);
+        $publisher = Publisher::find(1);
+        $cache_key = $method->invokeArgs($publisher, []);
+        $this->assertEquals('Random House', $publisher->name);
 
-		$from_cache = Cache::$adapter->read($cache_key);
-		$this->assertEquals('Random House', $from_cache->name);
+        $from_cache = Cache::$adapter->read($cache_key);
+        $this->assertEquals('Random House', $from_cache->name);
 
-		// make sure that updates make it to cache
-		$publisher->name = 'Puppy Publishing';
-		$publisher->save();
+        // make sure that updates make it to cache
+        $publisher->name = 'Puppy Publishing';
+        $publisher->save();
 
-		Publisher::find($publisher->id);
-		$from_cache = Cache::$adapter->read($cache_key);
+        Publisher::find($publisher->id);
+        $from_cache = Cache::$adapter->read($cache_key);
 
-		$this->assertEquals('Puppy Publishing', $from_cache->name);
-	}
+        $this->assertEquals('Puppy Publishing', $from_cache->name);
+    }
 
-	public function test_model_reload_expires_cache(){
-		$method = $this->set_method_public('Publisher', 'cache_key');
+    public function test_model_reload_expires_cache()
+    {
+        $method = $this->set_method_public('Publisher', 'cache_key');
 
-		$publisher = Publisher::find(1);
-		$cache_key = $method->invokeArgs($publisher, []);
-		$this->assertEquals('Random House', $publisher->name);
+        $publisher = Publisher::find(1);
+        $cache_key = $method->invokeArgs($publisher, []);
+        $this->assertEquals('Random House', $publisher->name);
 
-		// Raw query to not update model properties
-		Publisher::query('UPDATE publishers SET name = ? WHERE publisher_id = ?', ['Specific House', 1]);
+        // Raw query to not update model properties
+        Publisher::query('UPDATE publishers SET name = ? WHERE publisher_id = ?', ['Specific House', 1]);
 
-		$publisher->reload();
+        $publisher->reload();
 
-		$this->assertEquals('Specific House', $publisher->name);
+        $this->assertEquals('Specific House', $publisher->name);
 
-		$from_cache = Cache::$adapter->read($cache_key);
+        $from_cache = Cache::$adapter->read($cache_key);
 
-		$this->assertEquals('Specific House', $from_cache->name);
-	}
+        $this->assertEquals('Specific House', $from_cache->name);
+    }
 
 }
