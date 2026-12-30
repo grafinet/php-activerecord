@@ -2,12 +2,9 @@
 
 namespace PhpActiveRecordQueryBuilder\Operator;
 
-class ValueBag
+readonly class ValueBag
 {
-    public function __construct(private readonly array $values)
-    {
-
-    }
+    public function __construct(private array $values) {}
 
     public function getValues(): array
     {

@@ -20,7 +20,6 @@ use PDOStatement;
  */
 abstract class Connection
 {
-
     /**
      * The DateTime format to use when translating other DateTime-compatible objects.
      *
@@ -63,17 +62,17 @@ abstract class Connection
      * Database's date format
      * @var string
      */
-    static $date_format = 'Y-m-d';
+    public static $date_format = 'Y-m-d';
     /**
      * Database's datetime format
      * @var string
      */
-    static $datetime_format = 'Y-m-d H:i:s';
+    public static $datetime_format = 'Y-m-d H:i:s';
     /**
      * Default PDO options to set for each connection.
      * @var array
      */
-    static $PDO_OPTIONS = [
+    public static $PDO_OPTIONS = [
         PDO::ATTR_CASE => PDO::CASE_LOWER,
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_ORACLE_NULLS => PDO::NULL_NATURAL,
@@ -82,12 +81,12 @@ abstract class Connection
      * The quote character for stuff like column and field names.
      * @var string
      */
-    static $QUOTE_CHARACTER = '`';
+    public static $QUOTE_CHARACTER = '`';
     /**
      * Default port.
      * @var int
      */
-    static $DEFAULT_PORT = 0;
+    public static $DEFAULT_PORT = 0;
 
     /**
      * Retrieve a database connection.
@@ -110,7 +109,8 @@ abstract class Connection
                 ? $config->get_connection($connection_string_or_connection_name)
                 : $config->get_default_connection_string()
             ;
-        } else {
+        }
+        else {
             $connection_string = $connection_string_or_connection_name;
         }
 
@@ -133,7 +133,8 @@ abstract class Connection
                 /** @var Connection $connection */
                 $connection = new $fqn($info);
                 $end = \microtime(true);
-            } catch (PDOException $e) {
+            }
+            catch (PDOException $e) {
                 // The failed attempt's time should be calculated too.
                 $end = \microtime(true);
             }
@@ -143,10 +144,12 @@ abstract class Connection
             if ($e instanceof \PDOException) {
                 throw new DatabaseException($e);
             }
-        } else {
+        }
+        else {
             try {
                 $connection = new $fqn($info);
-            } catch (PDOException $e) {
+            }
+            catch (PDOException $e) {
                 throw new DatabaseException($e);
             }
         }
@@ -158,7 +161,8 @@ abstract class Connection
         if (isset($info->charset)) {
             try {
                 $connection->set_encoding($info->charset);
-            } catch (PDOException $e) {
+            }
+            catch (PDOException $e) {
                 throw new DatabaseException($e);
             }
         }
@@ -216,6 +220,7 @@ abstract class Connection
         if (!$url) {
             throw new DatabaseException('Malformed url connection string');
         }
+
         if ($url['scheme'] == "sqlite" && $url['host'] == ":memory") {
             $url['host'] = ":memory:";
         }
@@ -242,7 +247,8 @@ abstract class Connection
                 $info->host = $matches[1][0];
                 $info->db = $matches[2][0];
             }
-        } elseif (str_starts_with($info->host, 'windows(')) {
+        }
+        elseif (str_starts_with($info->host, 'windows(')) {
             $info->host = urldecode(substr($info->host, 8) . '/' . substr((string)$info->db, 0, -1));
             $info->db = null;
         }
@@ -293,12 +299,14 @@ abstract class Connection
                 if (isset($info->port)) {
                     $host .= ";port=$info->port";
                 }
-            } else {
+            }
+            else {
                 $host = "unix_socket=$info->host";
             }
 
             $this->connection = new PDO("$info->protocol:$host;dbname=$info->db", $info->user, $info->pass, static::$PDO_OPTIONS);
-        } catch (PDOException $e) {
+        }
+        catch (PDOException $e) {
             throw new DatabaseException($e);
         }
     }
@@ -318,6 +326,7 @@ abstract class Connection
             $c = $this->create_column($row);
             $columns[$c->name] = $c;
         }
+
         return $columns;
     }
 
@@ -362,7 +371,8 @@ abstract class Connection
             if (!($sth = $this->connection->prepare($sql))) {
                 throw new DatabaseException($this);
             }
-        } catch (PDOException $e) {
+        }
+        catch (PDOException $e) {
             throw new DatabaseException($this);
         }
 
@@ -373,12 +383,15 @@ abstract class Connection
             if (!$sth->execute($values)) {
                 throw new DatabaseException($this);
             }
+
             if ($this->logging) {
                 $this->logger->setLastQueryTime(microtime(true) - $time_start);
             }
-        } catch (PDOException $e) {
+        }
+        catch (PDOException $e) {
             throw new DatabaseException($e);
         }
+
         return $sth;
     }
 
@@ -406,8 +419,9 @@ abstract class Connection
     {
         $sth = $this->query($sql);
 
-        while (($row = $sth->fetch(PDO::FETCH_ASSOC)))
+        while (($row = $sth->fetch(PDO::FETCH_ASSOC))) {
             $handler($row);
+        }
     }
 
     /**
@@ -420,8 +434,9 @@ abstract class Connection
         $tables = [];
         $sth = $this->query_for_tables();
 
-        while (($row = $sth->fetch(PDO::FETCH_NUM)))
+        while (($row = $sth->fetch(PDO::FETCH_NUM))) {
             $tables[] = $row[0];
+        }
 
         return $tables;
     }
@@ -434,6 +449,7 @@ abstract class Connection
         if ($this->logging) {
             $this->logger->log('START TRANSACTION', [], \spl_object_hash($this->connection));
         }
+
         if (!$this->connection->beginTransaction()) {
             throw new DatabaseException($this);
         }
@@ -447,6 +463,7 @@ abstract class Connection
         if ($this->logging) {
             $this->logger->log('COMMIT', [], \spl_object_hash($this->connection));
         }
+
         if (!$this->connection->commit()) {
             throw new DatabaseException($this);
         }
@@ -460,6 +477,7 @@ abstract class Connection
         if ($this->logging) {
             $this->logger->log('ROLLBACK', [], \spl_object_hash($this->connection));
         }
+
         if (!$this->connection->rollback()) {
             throw new DatabaseException($this);
         }
@@ -470,7 +488,7 @@ abstract class Connection
      *
      * @return boolean
      */
-    function supports_sequences()
+    public function supports_sequences()
     {
         return false;
     }
@@ -552,7 +570,7 @@ abstract class Connection
         return $date_class::createFromFormat(
             static::DATETIME_TRANSLATE_FORMAT,
             $date->format(static::DATETIME_TRANSLATE_FORMAT),
-            $date->getTimezone()
+            $date->getTimezone(),
         );
     }
 
@@ -564,7 +582,7 @@ abstract class Connection
      * @param int $limit Maximum number of rows to return.
      * @return string The SQL query that will limit results to specified parameters
      */
-    abstract function limit($sql, $offset, $limit): string;
+    abstract public function limit($sql, $offset, $limit): string;
 
     /**
      * Query for column meta info and return statement handle.
@@ -580,12 +598,12 @@ abstract class Connection
      *
      * @return PDOStatement
      */
-    abstract function query_for_tables(): PDOStatement;
+    abstract public function query_for_tables(): PDOStatement;
 
     /**
      * Executes query to specify the character set for this connection.
      */
-    abstract function set_encoding($charset): void;
+    abstract public function set_encoding($charset): void;
 
     /*
      * Returns an array mapping of native database types

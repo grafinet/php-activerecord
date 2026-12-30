@@ -9,10 +9,8 @@ class Between implements Operator
     public function __construct(
         protected readonly string $columnName,
         private readonly mixed $valueMin,
-        private readonly mixed $valueMax
-    )
-    {
-    }
+        private readonly mixed $valueMax,
+    ) {}
 
     public static function create(string $columnName, mixed $valueMin, mixed $valueMax): static
     {

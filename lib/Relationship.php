@@ -1,7 +1,9 @@
 <?php
+
 /**
  * @package ActiveRecord
  */
+
 namespace ActiveRecord;
 
 /**
@@ -11,9 +13,9 @@ namespace ActiveRecord;
  */
 interface InterfaceRelationship
 {
-	public function __construct($options=[]);
-	public function build_association(Model $model, $attributes=[], $guard_attributes=true);
-	public function create_association(Model $model, $attributes=[], $guard_attributes=true);
+    public function __construct($options = []);
+    public function build_association(Model $model, $attributes = [], $guard_attributes = true);
+    public function create_association(Model $model, $attributes = [], $guard_attributes = true);
 }
 
 /**
@@ -25,98 +27,99 @@ interface InterfaceRelationship
 #[\AllowDynamicProperties]
 abstract class AbstractRelationship implements InterfaceRelationship
 {
-	/**
-	 * Name to be used that will trigger call to the relationship.
-	 *
-	 * @var string
-	 */
-	public $attribute_name;
+    /**
+     * Name to be used that will trigger call to the relationship.
+     *
+     * @var string
+     */
+    public $attribute_name;
 
-	/**
-	 * Class name of the associated model.
-	 *
-	 * @var string
-	 */
-	public $class_name;
+    /**
+     * Class name of the associated model.
+     *
+     * @var string
+     */
+    public $class_name;
 
-	/**
-	 * Name of the foreign key.
-	 *
-	 * @var string
-	 */
-	public $foreign_key = [];
+    /**
+     * Name of the foreign key.
+     *
+     * @var string
+     */
+    public $foreign_key = [];
 
-	/**
-	 * Options of the relationship.
-	 *
-	 * @var array
-	 */
-	protected $options = [];
+    /**
+     * Options of the relationship.
+     *
+     * @var array
+     */
+    protected $options = [];
 
-	/**
-	 * Is the relationship single or multi.
-	 *
-	 * @var boolean
-	 */
-	protected $poly_relationship = false;
+    /**
+     * Is the relationship single or multi.
+     *
+     * @var boolean
+     */
+    protected $poly_relationship = false;
 
-	/**
-	 * List of valid options for relationships.
-	 *
-	 * @var array
-	 */
-	static protected $valid_association_options = ['class_name', 'class', 'foreign_key', 'conditions', 'select', 'readonly', 'namespace', 'joins'];
+    /**
+     * List of valid options for relationships.
+     *
+     * @var array
+     */
+    protected static $valid_association_options = ['class_name', 'class', 'foreign_key', 'conditions', 'select', 'readonly', 'namespace', 'joins'];
 
-	/**
-	 * Constructs a relationship.
-	 *
-	 * @param array $options Options for the relationship (see {@link valid_association_options})
-	 * @return mixed
-	 */
-	public function __construct($options=[])
-	{
-		$this->attribute_name = $options[0];
-		$this->options = $this->merge_association_options($options);
+    /**
+     * Constructs a relationship.
+     *
+     * @param array $options Options for the relationship (see {@link valid_association_options})
+     * @return mixed
+     */
+    public function __construct($options = [])
+    {
+        $this->attribute_name = $options[0];
+        $this->options = $this->merge_association_options($options);
 
-		$relationship = strtolower(denamespace(static::class));
+        $relationship = strtolower(denamespace(static::class));
 
-		if ($relationship === 'hasmany' || $relationship === 'hasandbelongstomany') {
+        if ($relationship === 'hasmany' || $relationship === 'hasandbelongstomany') {
             $this->poly_relationship = true;
         }
 
-		if (isset($this->options['conditions']) && !is_array($this->options['conditions'])) {
+        if (isset($this->options['conditions']) && !is_array($this->options['conditions'])) {
             $this->options['conditions'] = [$this->options['conditions']];
         }
 
-		if (isset($this->options['class'])) {
+        if (isset($this->options['class'])) {
             $this->set_class_name($this->options['class']);
-        } elseif (isset($this->options['class_name'])) {
+        }
+        elseif (isset($this->options['class_name'])) {
             $this->set_class_name($this->options['class_name']);
         }
 
-		$this->attribute_name = strtolower((string) Inflector::instance()->variablize($this->attribute_name));
+        $this->attribute_name = strtolower((string)Inflector::instance()->variablize($this->attribute_name));
 
-		if (!$this->foreign_key && isset($this->options['foreign_key'])) {
+        if (!$this->foreign_key && isset($this->options['foreign_key'])) {
             $this->foreign_key = is_array($this->options['foreign_key']) ? $this->options['foreign_key'] : [$this->options['foreign_key']];
         }
-	}
+    }
 
-	protected function get_table()
-	{
-		return Table::load($this->class_name);
-	}
+    protected function get_table()
+    {
+        return Table::load($this->class_name);
+    }
 
-	/**
-	 * What is this relationship's cardinality?
-	 *
-	 * @return bool
-	 */
-	public function is_poly()
-	{
-		return $this->poly_relationship;
-	}
+    /**
+     * What is this relationship's cardinality?
+     *
+     * @return bool
+     */
+    public function is_poly()
+    {
+        return $this->poly_relationship;
+    }
 
-	/**
+    /**
      * Eagerly loads relationships for $models.
      *
      * This method takes an array of models, collects PK or FK (whichever is needed for relationship), then queries
@@ -130,268 +133,266 @@ abstract class AbstractRelationship implements InterfaceRelationship
      * @param $model_values_keys -> key(s)/value(s) to be used in query from model which is including
      * @return void
      */
-    protected function query_and_attach_related_models_eagerly(Table $table, $models, $attributes, $includes=[], $query_keys=[], $model_values_keys=[])
-	{
-		$values = [];
-		$options = $this->options;
-		$inflector = Inflector::instance();
-		$query_key = $query_keys[0];
-		$model_values_key = $model_values_keys[0];
+    protected function query_and_attach_related_models_eagerly(Table $table, $models, $attributes, $includes = [], $query_keys = [], $model_values_keys = [])
+    {
+        $values = [];
+        $options = $this->options;
+        $inflector = Inflector::instance();
+        $query_key = $query_keys[0];
+        $model_values_key = $model_values_keys[0];
 
-		foreach ($attributes as $value)
-			$values[] = $value[$inflector->variablize($model_values_key)];
+        foreach ($attributes as $value) {
+            $values[] = $value[$inflector->variablize($model_values_key)];
+        }
 
-		$values = [$values];
-		$conditions = SQLBuilder::create_conditions_from_underscored_string($table->conn,$query_key,$values);
+        $values = [$values];
+        $conditions = SQLBuilder::create_conditions_from_underscored_string($table->conn, $query_key, $values);
 
-		if (isset($options['conditions']) && strlen((string) $options['conditions'][0]) > 1) {
+        if (isset($options['conditions']) && strlen((string)$options['conditions'][0]) > 1) {
             Utils::add_condition($options['conditions'], $conditions);
-        } else {
+        }
+        else {
             $options['conditions'] = $conditions;
         }
 
-		if (!empty($includes)) {
+        if (!empty($includes)) {
             $options['include'] = $includes;
         }
 
-		if (!empty($options['through'])) {
-			// save old keys as we will be reseting them below for inner join convenience
-			$pk = $this->primary_key;
-			$fk = $this->foreign_key;
+        if (!empty($options['through'])) {
+            // save old keys as we will be reseting them below for inner join convenience
+            $pk = $this->primary_key;
+            $fk = $this->foreign_key;
 
-			$this->set_keys($this->get_table()->class->getName(), true);
+            $this->set_keys($this->get_table()->class->getName(), true);
 
-			if (!isset($options['class_name'])) {
-				$class = classify($options['through'], true);
-				if (isset($this->options['namespace']) && !class_exists($class)) {
-                    $class = $this->options['namespace'].'\\'.$class;
+            if (!isset($options['class_name'])) {
+                $class = classify($options['through'], true);
+                if (isset($this->options['namespace']) && !class_exists($class)) {
+                    $class = $this->options['namespace'] . '\\' . $class;
                 }
 
-				$through_table = $class::table();
-			} else {
-				$class = $options['class_name'];
-				$relation = $class::table()->get_relationship($options['through']);
-				$through_table = $relation->get_table();
-			}
-			$options['joins'] = $this->construct_inner_join_sql($through_table, true);
+                $through_table = $class::table();
+            }
+            else {
+                $class = $options['class_name'];
+                $relation = $class::table()->get_relationship($options['through']);
+                $through_table = $relation->get_table();
+            }
 
-			$query_key = $this->primary_key[0];
+            $options['joins'] = $this->construct_inner_join_sql($through_table, true);
 
-			// reset keys
-			$this->primary_key = $pk;
-			$this->foreign_key = $fk;
-		}
+            $query_key = $this->primary_key[0];
 
-		$options = $this->unset_non_finder_options($options);
+            // reset keys
+            $this->primary_key = $pk;
+            $this->foreign_key = $fk;
+        }
 
-		$class = $this->class_name;
+        $options = $this->unset_non_finder_options($options);
 
-		$related_models = $class::find('all', $options);
-		$used_models_map = [];
-		$related_models_map = [];
-		$model_values_key = $inflector->variablize($model_values_key);
-		$query_key = $inflector->variablize($query_key);
+        $class = $this->class_name;
 
-		foreach ($related_models as $related)
-		{
-			$related_models_map[$related->$query_key][] = $related;
-		}
+        $related_models = $class::find('all', $options);
+        $used_models_map = [];
+        $related_models_map = [];
+        $model_values_key = $inflector->variablize($model_values_key);
+        $query_key = $inflector->variablize($query_key);
 
-		foreach ($models as $model)
-		{
-			$key_to_match = $model->$model_values_key;
+        foreach ($related_models as $related) {
+            $related_models_map[$related->$query_key][] = $related;
+        }
 
-			if (isset($related_models_map[$key_to_match])) {
-				foreach ($related_models_map[$key_to_match] as $related)
-				{
-					$hash = spl_object_hash($related);
+        foreach ($models as $model) {
+            $key_to_match = $model->$model_values_key;
 
-					if (isset($used_models_map[$hash])) {
+            if (isset($related_models_map[$key_to_match])) {
+                foreach ($related_models_map[$key_to_match] as $related) {
+                    $hash = spl_object_hash($related);
+
+                    if (isset($used_models_map[$hash])) {
                         $model->set_relationship_from_eager_load(clone($related), $this->attribute_name);
-                    } else {
+                    }
+                    else {
                         $model->set_relationship_from_eager_load($related, $this->attribute_name);
                     }
 
-					$used_models_map[$hash] = true;
-				}
-			} else {
-				$model->set_relationship_from_eager_load(null, $this->attribute_name);
-			}
-		}
-	}
+                    $used_models_map[$hash] = true;
+                }
+            }
+            else {
+                $model->set_relationship_from_eager_load(null, $this->attribute_name);
+            }
+        }
+    }
 
-	/**
-	 * Creates a new instance of specified {@link Model} with the attributes pre-loaded.
-	 *
-	 * @param Model $model The model which holds this association
-	 * @param array $attributes Hash containing attributes to initialize the model with
-	 * @return Model
-	 */
-	public function build_association(Model $model, $attributes=[], $guard_attributes=true)
-	{
-		$class_name = $this->class_name;
-		return new $class_name($attributes, $guard_attributes);
-	}
+    /**
+     * Creates a new instance of specified {@link Model} with the attributes pre-loaded.
+     *
+     * @param Model $model The model which holds this association
+     * @param array $attributes Hash containing attributes to initialize the model with
+     * @return Model
+     */
+    public function build_association(Model $model, $attributes = [], $guard_attributes = true)
+    {
+        $class_name = $this->class_name;
+        return new $class_name($attributes, $guard_attributes);
+    }
 
-	/**
-	 * Creates a new instance of {@link Model} and invokes save.
-	 *
-	 * @param Model $model The model which holds this association
-	 * @param array $attributes Hash containing attributes to initialize the model with
-	 * @return Model
-	 */
-	public function create_association(Model $model, $attributes=[], $guard_attributes=true)
-	{
-		$class_name = $this->class_name;
-		$new_record = $class_name::create($attributes, true, $guard_attributes);
-		return $this->append_record_to_associate($model, $new_record);
-	}
+    /**
+     * Creates a new instance of {@link Model} and invokes save.
+     *
+     * @param Model $model The model which holds this association
+     * @param array $attributes Hash containing attributes to initialize the model with
+     * @return Model
+     */
+    public function create_association(Model $model, $attributes = [], $guard_attributes = true)
+    {
+        $class_name = $this->class_name;
+        $new_record = $class_name::create($attributes, true, $guard_attributes);
+        return $this->append_record_to_associate($model, $new_record);
+    }
 
-	protected function append_record_to_associate(Model $associate, Model $record)
-	{
-		$association =& $associate->{$this->attribute_name};
+    protected function append_record_to_associate(Model $associate, Model $record)
+    {
+        $association = & $associate->{$this->attribute_name};
 
-		if ($this->poly_relationship) {
+        if ($this->poly_relationship) {
             $association[] = $record;
-        } else {
+        }
+        else {
             $association = $record;
         }
 
-		return $record;
-	}
+        return $record;
+    }
 
-	protected function merge_association_options($options)
-	{
-		$available_options = array_merge(self::$valid_association_options,static::$valid_association_options);
-		$valid_options = array_intersect_key(array_flip($available_options),$options);
+    protected function merge_association_options($options)
+    {
+        $available_options = array_merge(self::$valid_association_options, static::$valid_association_options);
+        $valid_options = array_intersect_key(array_flip($available_options), $options);
 
-		foreach (array_keys($valid_options) as $option)
-			$valid_options[$option] = $options[$option];
+        foreach (array_keys($valid_options) as $option) {
+            $valid_options[$option] = $options[$option];
+        }
 
-		return $valid_options;
-	}
+        return $valid_options;
+    }
 
-	protected function unset_non_finder_options($options)
-	{
-		foreach (array_keys($options) as $option)
-		{
-			if (!in_array($option, Model::$VALID_OPTIONS)) {
+    protected function unset_non_finder_options($options)
+    {
+        foreach (array_keys($options) as $option) {
+            if (!in_array($option, Model::$VALID_OPTIONS)) {
                 unset($options[$option]);
             }
-		}
-		return $options;
-	}
+        }
 
-	/**
-	 * Infers the $this->class_name based on $this->attribute_name.
-	 *
-	 * Will try to guess the appropriate class by singularizing and uppercasing $this->attribute_name.
-	 *
-	 * @return void
-	 * @see attribute_name
-	 */
-	protected function set_inferred_class_name()
-	{
-		$singularize = ($this instanceOf HasMany);
-		$this->set_class_name(classify($this->attribute_name, $singularize));
-	}
+        return $options;
+    }
 
-	protected function set_class_name($class_name)
-	{
-		if (!has_absolute_namespace($class_name) && isset($this->options['namespace'])) {
-			$class_name = $this->options['namespace'].'\\'.$class_name;
-		}
+    /**
+     * Infers the $this->class_name based on $this->attribute_name.
+     *
+     * Will try to guess the appropriate class by singularizing and uppercasing $this->attribute_name.
+     *
+     * @return void
+     * @see attribute_name
+     */
+    protected function set_inferred_class_name()
+    {
+        $singularize = ($this instanceof HasMany);
+        $this->set_class_name(classify($this->attribute_name, $singularize));
+    }
 
-		$reflection = Reflections::instance()->add($class_name)->get($class_name);
+    protected function set_class_name($class_name)
+    {
+        if (!has_absolute_namespace($class_name) && isset($this->options['namespace'])) {
+            $class_name = $this->options['namespace'] . '\\' . $class_name;
+        }
 
-		if (!$reflection->isSubClassOf('ActiveRecord\\Model')) {
+        $reflection = Reflections::instance()->add($class_name)->get($class_name);
+
+        if (!$reflection->isSubClassOf('ActiveRecord\\Model')) {
             throw new RelationshipException("'$class_name' must extend from ActiveRecord\\Model");
         }
 
-		$this->class_name = $class_name;
-	}
+        $this->class_name = $class_name;
+    }
 
-	protected function create_conditions_from_keys(Model $model, $condition_keys=[], $value_keys=[])
-	{
-		$condition_string = implode('_and_', $condition_keys);
-		$condition_values = array_values($model->get_values_for($value_keys));
+    protected function create_conditions_from_keys(Model $model, $condition_keys = [], $value_keys = [])
+    {
+        $condition_string = implode('_and_', $condition_keys);
+        $condition_values = array_values($model->get_values_for($value_keys));
 
-		// return null if all the foreign key values are null so that we don't try to do a query like "id is null"
-		if (all(null,$condition_values)) {
+        // return null if all the foreign key values are null so that we don't try to do a query like "id is null"
+        if (all(null, $condition_values)) {
             return null;
         }
 
-		$conditions = SQLBuilder::create_conditions_from_underscored_string(Table::load($model::class)->conn,$condition_string,$condition_values);
+        $conditions = SQLBuilder::create_conditions_from_underscored_string(Table::load($model::class)->conn, $condition_string, $condition_values);
 
-		# DO NOT CHANGE THE NEXT TWO LINES. add_condition operates on a reference and will screw options array up
-		$options_conditions = $this->options['conditions'] ?? [];
+        # DO NOT CHANGE THE NEXT TWO LINES. add_condition operates on a reference and will screw options array up
+        $options_conditions = $this->options['conditions'] ?? [];
 
-		return Utils::add_condition($options_conditions, $conditions);
-	}
+        return Utils::add_condition($options_conditions, $conditions);
+    }
 
-	/**
-	 * Creates INNER JOIN SQL for associations.
-	 *
-	 * @param Table $from_table the table used for the FROM SQL statement
-	 * @param bool $using_through is this a THROUGH relationship?
-	 * @param string $alias a table alias for when a table is being joined twice
-	 * @return string SQL INNER JOIN fragment
-	 */
-	public function construct_inner_join_sql(Table $from_table, $using_through=false, $alias=null)
-	{
-		if ($using_through)
-		{
-			$join_table = $from_table;
-			$join_table_name = $from_table->get_fully_qualified_table_name();
-			$from_table_name = Table::load($this->class_name)->get_fully_qualified_table_name();
- 		}
-		else
-		{
-			$join_table = Table::load($this->class_name);
-			$join_table_name = $join_table->get_fully_qualified_table_name();
-			$from_table_name = $from_table->get_fully_qualified_table_name();
-		}
+    /**
+     * Creates INNER JOIN SQL for associations.
+     *
+     * @param Table $from_table the table used for the FROM SQL statement
+     * @param bool $using_through is this a THROUGH relationship?
+     * @param string $alias a table alias for when a table is being joined twice
+     * @return string SQL INNER JOIN fragment
+     */
+    public function construct_inner_join_sql(Table $from_table, $using_through = false, $alias = null)
+    {
+        if ($using_through) {
+            $join_table = $from_table;
+            $join_table_name = $from_table->get_fully_qualified_table_name();
+            $from_table_name = Table::load($this->class_name)->get_fully_qualified_table_name();
+        }
+        else {
+            $join_table = Table::load($this->class_name);
+            $join_table_name = $join_table->get_fully_qualified_table_name();
+            $from_table_name = $from_table->get_fully_qualified_table_name();
+        }
 
-		// need to flip the logic when the key is on the other table
-		if ($this instanceof HasMany || $this instanceof HasOne)
-		{
-			$this->set_keys($from_table->class->getName());
+        // need to flip the logic when the key is on the other table
+        if ($this instanceof HasMany || $this instanceof HasOne) {
+            $this->set_keys($from_table->class->getName());
 
-			if ($using_through)
-			{
-				$foreign_key = $this->primary_key[0];
-				$join_primary_key = $this->foreign_key[0];
-			}
-			else
-			{
-				$join_primary_key = $this->foreign_key[0];
-				$foreign_key = $this->primary_key[0];
-			}
-		}
-		else
-		{
-			$foreign_key = $this->foreign_key[0];
-			$join_primary_key = $this->primary_key[0];
-		}
+            if ($using_through) {
+                $foreign_key = $this->primary_key[0];
+                $join_primary_key = $this->foreign_key[0];
+            }
+            else {
+                $join_primary_key = $this->foreign_key[0];
+                $foreign_key = $this->primary_key[0];
+            }
+        }
+        else {
+            $foreign_key = $this->foreign_key[0];
+            $join_primary_key = $this->primary_key[0];
+        }
 
-		if (!is_null($alias))
-		{
-			$aliased_join_table_name = $alias = $this->get_table()->conn->quote_name($alias);
-			$alias .= ' ';
-		}
-		else {
+        if (!is_null($alias)) {
+            $aliased_join_table_name = $alias = $this->get_table()->conn->quote_name($alias);
+            $alias .= ' ';
+        }
+        else {
             $aliased_join_table_name = $join_table_name;
         }
 
-		return "INNER JOIN $join_table_name {$alias}ON($from_table_name.$foreign_key = $aliased_join_table_name.$join_primary_key)";
-	}
+        return "INNER JOIN $join_table_name {$alias}ON($from_table_name.$foreign_key = $aliased_join_table_name.$join_primary_key)";
+    }
 
-	/**
-	 * This will load the related model data.
-	 *
-	 * @param Model $model The model this relationship belongs to
-	 */
-	abstract function load(Model $model);
+    /**
+     * This will load the related model data.
+     *
+     * @param Model $model The model this relationship belongs to
+     */
+    abstract public function load(Model $model);
 }
 
 /**
@@ -438,182 +439,181 @@ abstract class AbstractRelationship implements InterfaceRelationship
  */
 class HasMany extends AbstractRelationship
 {
-	public $initialized;
+    public $initialized;
     /**
-	 * Valid options to use for a {@link HasMany} relationship.
-	 *
-	 * <ul>
-	 * <li><b>limit/offset:</b> limit the number of records</li>
-	 * <li><b>primary_key:</b> name of the primary_key of the association (defaults to "id")</li>
-	 * <li><b>group:</b> GROUP BY clause</li>
-	 * <li><b>order:</b> ORDER BY clause</li>
-	 * <li><b>through:</b> name of a model</li>
-	 * </ul>
-	 *
-	 * @var array
-	 */
-	static protected $valid_association_options = ['primary_key', 'order', 'group', 'having', 'limit', 'offset', 'through', 'source'];
+     * Valid options to use for a {@link HasMany} relationship.
+     *
+     * <ul>
+     * <li><b>limit/offset:</b> limit the number of records</li>
+     * <li><b>primary_key:</b> name of the primary_key of the association (defaults to "id")</li>
+     * <li><b>group:</b> GROUP BY clause</li>
+     * <li><b>order:</b> ORDER BY clause</li>
+     * <li><b>through:</b> name of a model</li>
+     * </ul>
+     *
+     * @var array
+     */
+    protected static $valid_association_options = ['primary_key', 'order', 'group', 'having', 'limit', 'offset', 'through', 'source'];
 
-	protected $primary_key;
-	private $through;
+    protected $primary_key;
+    private $through;
 
-	/**
-	 * Constructs a {@link HasMany} relationship.
-	 *
-	 * @param array $options Options for the association
-	 * @return HasMany
-	 */
-	public function __construct($options=[])
-	{
-		parent::__construct($options);
+    /**
+     * Constructs a {@link HasMany} relationship.
+     *
+     * @param array $options Options for the association
+     * @return HasMany
+     */
+    public function __construct($options = [])
+    {
+        parent::__construct($options);
 
-		if (isset($this->options['through']))
-		{
-			$this->through = $this->options['through'];
+        if (isset($this->options['through'])) {
+            $this->through = $this->options['through'];
 
-			if (isset($this->options['source'])) {
+            if (isset($this->options['source'])) {
                 $this->set_class_name($this->options['source']);
             }
-		}
+        }
 
-		if (!$this->primary_key && isset($this->options['primary_key'])) {
+        if (!$this->primary_key && isset($this->options['primary_key'])) {
             $this->primary_key = is_array($this->options['primary_key']) ? $this->options['primary_key'] : [$this->options['primary_key']];
         }
 
-		if (!$this->class_name) {
+        if (!$this->class_name) {
             $this->set_inferred_class_name();
         }
-	}
+    }
 
-	protected function set_keys($model_class_name, $override=false)
-	{
-		//infer from class_name
-		if (!$this->foreign_key || $override) {
+    protected function set_keys($model_class_name, $override = false)
+    {
+        //infer from class_name
+        if (!$this->foreign_key || $override) {
             $this->foreign_key = [Inflector::instance()->keyify($model_class_name)];
         }
 
-		if (!$this->primary_key || $override) {
+        if (!$this->primary_key || $override) {
             $this->primary_key = Table::load($model_class_name)->pk;
         }
-	}
+    }
 
-	public function load(Model $model)
-	{
-		$class_name = $this->class_name;
-		$this->set_keys($model::class);
+    public function load(Model $model)
+    {
+        $class_name = $this->class_name;
+        $this->set_keys($model::class);
 
-		// since through relationships depend on other relationships we can't do
-		// this initiailization in the constructor since the other relationship
-		// may not have been created yet and we only want this to run once
-		if (!property_exists($this, 'initialized') || $this->initialized === null)
-		{
-			if ($this->through)
-			{
-				// verify through is a belongs_to or has_many for access of keys
-				if (!($through_relationship = $this->get_table()->get_relationship($this->through))) {
+        // since through relationships depend on other relationships we can't do
+        // this initiailization in the constructor since the other relationship
+        // may not have been created yet and we only want this to run once
+        if (!property_exists($this, 'initialized') || $this->initialized === null) {
+            if ($this->through) {
+                // verify through is a belongs_to or has_many for access of keys
+                if (!($through_relationship = $this->get_table()->get_relationship($this->through))) {
                     throw new HasManyThroughAssociationException("Could not find the association $this->through in model " . $model::class);
                 }
 
-				if (!($through_relationship instanceof HasMany) && !($through_relationship instanceof BelongsTo)) {
+                if (!($through_relationship instanceof HasMany) && !($through_relationship instanceof BelongsTo)) {
                     throw new HasManyThroughAssociationException('has_many through can only use a belongs_to or has_many association');
                 }
 
-				// save old keys as we will be reseting them below for inner join convenience
-				$pk = $this->primary_key;
-				$fk = $this->foreign_key;
+                // save old keys as we will be reseting them below for inner join convenience
+                $pk = $this->primary_key;
+                $fk = $this->foreign_key;
 
-				$this->set_keys($this->get_table()->class->getName(), true);
+                $this->set_keys($this->get_table()->class->getName(), true);
 
-				$class = $this->class_name;
-				$relation = $class::table()->get_relationship($this->through);
-				$through_table = $relation->get_table();
-				$this->options['joins'] = $this->construct_inner_join_sql($through_table, true);
+                $class = $this->class_name;
+                $relation = $class::table()->get_relationship($this->through);
+                $through_table = $relation->get_table();
+                $this->options['joins'] = $this->construct_inner_join_sql($through_table, true);
 
-				// reset keys
-				$this->primary_key = $pk;
-				$this->foreign_key = $fk;
-			}
+                // reset keys
+                $this->primary_key = $pk;
+                $this->foreign_key = $fk;
+            }
 
-			$this->initialized = true;
-		}
+            $this->initialized = true;
+        }
 
-		if (!($conditions = $this->create_conditions_from_keys($model, $this->foreign_key, $this->primary_key))) {
+        if (!($conditions = $this->create_conditions_from_keys($model, $this->foreign_key, $this->primary_key))) {
             return null;
         }
 
-		$options = $this->unset_non_finder_options($this->options);
-		$options['conditions'] = $conditions;
-		return $class_name::find($this->poly_relationship ? 'all' : 'first',$options);
-	}
+        $options = $this->unset_non_finder_options($this->options);
+        $options['conditions'] = $conditions;
+        return $class_name::find($this->poly_relationship ? 'all' : 'first', $options);
+    }
 
-	/**
+    /**
      * Get an array containing the key and value of the foreign key for the association
      *
      * @access private
      * @return array
      */
     private function get_foreign_key_for_new_association(Model $model)
-	{
-		$this->set_keys($model);
-		$primary_key = Inflector::instance()->variablize($this->foreign_key[0]);
+    {
+        $this->set_keys($model);
+        $primary_key = Inflector::instance()->variablize($this->foreign_key[0]);
 
-		return [
-			$primary_key => $model->id,
-		];
-	}
+        return [
+            $primary_key => $model->id,
+        ];
+    }
 
-	#[\Override]
-    public function build_association(Model $model, $attributes=[], $guard_attributes=true)
-	{
-		$relationship_attributes = $this->get_foreign_key_for_new_association($model);
+    #[\Override]
+    public function build_association(Model $model, $attributes = [], $guard_attributes = true)
+    {
+        $relationship_attributes = $this->get_foreign_key_for_new_association($model);
 
-		if ($guard_attributes) {
-			// First build the record with just our relationship attributes (unguarded)
-			$record = parent::build_association($model, $relationship_attributes, false);
+        if ($guard_attributes) {
+            // First build the record with just our relationship attributes (unguarded)
+            $record = parent::build_association($model, $relationship_attributes, false);
 
-			// Then, set our normal attributes (using guarding)
-			$record->set_attributes($attributes);
-		} else {
-			// Merge our attributes
-			$attributes = array_merge($relationship_attributes, $attributes);
+            // Then, set our normal attributes (using guarding)
+            $record->set_attributes($attributes);
+        }
+        else {
+            // Merge our attributes
+            $attributes = array_merge($relationship_attributes, $attributes);
 
-			// First build the record with just our relationship attributes (unguarded)
-			$record = parent::build_association($model, $attributes, $guard_attributes);
-		}
+            // First build the record with just our relationship attributes (unguarded)
+            $record = parent::build_association($model, $attributes, $guard_attributes);
+        }
 
-		return $record;
-	}
+        return $record;
+    }
 
-	#[\Override]
-    public function create_association(Model $model, $attributes=[], $guard_attributes=true)
-	{
-		$relationship_attributes = $this->get_foreign_key_for_new_association($model);
+    #[\Override]
+    public function create_association(Model $model, $attributes = [], $guard_attributes = true)
+    {
+        $relationship_attributes = $this->get_foreign_key_for_new_association($model);
 
-		if ($guard_attributes) {
-			// First build the record with just our relationship attributes (unguarded)
-			$record = parent::build_association($model, $relationship_attributes, false);
+        if ($guard_attributes) {
+            // First build the record with just our relationship attributes (unguarded)
+            $record = parent::build_association($model, $relationship_attributes, false);
 
-			// Then, set our normal attributes (using guarding)
-			$record->set_attributes($attributes);
+            // Then, set our normal attributes (using guarding)
+            $record->set_attributes($attributes);
 
-			// Save our model, as a "create" instantly saves after building
-			$record->save();
-		} else {
-			// Merge our attributes
-			$attributes = array_merge($relationship_attributes, $attributes);
+            // Save our model, as a "create" instantly saves after building
+            $record->save();
+        }
+        else {
+            // Merge our attributes
+            $attributes = array_merge($relationship_attributes, $attributes);
 
-			// First build the record with just our relationship attributes (unguarded)
-			$record = parent::create_association($model, $attributes, $guard_attributes);
-		}
+            // First build the record with just our relationship attributes (unguarded)
+            $record = parent::create_association($model, $attributes, $guard_attributes);
+        }
 
-		return $record;
-	}
+        return $record;
+    }
 
-	public function load_eagerly($models, $attributes, $includes, Table $table)
-	{
-		$this->set_keys($table->class->name);
-		$this->query_and_attach_related_models_eagerly($table,$models?:[],$attributes?:[],$includes,$this->foreign_key, $table->pk);
-	}
+    public function load_eagerly($models, $attributes, $includes, Table $table)
+    {
+        $this->set_keys($table->class->name);
+        $this->query_and_attach_related_models_eagerly($table, $models ?: [], $attributes ?: [], $includes, $this->foreign_key, $table->pk);
+    }
 }
 
 /**
@@ -634,9 +634,7 @@ class HasMany extends AbstractRelationship
  * @package ActiveRecord
  * @see http://www.phpactiverecord.org/guides/associations
  */
-class HasOne extends HasMany
-{
-}
+class HasOne extends HasMany {}
 
 /**
  * @todo implement me
@@ -645,21 +643,18 @@ class HasOne extends HasMany
  */
 class HasAndBelongsToMany extends AbstractRelationship
 {
-	public function __construct($options=[])
-	{
-		/* options =>
-		 *   join_table - name of the join table if not in lexical order
-		 *   foreign_key -
-		 *   association_foreign_key - default is {assoc_class}_id
-		 *   uniq - if true duplicate assoc objects will be ignored
-		 *   validate
-		 */
-	}
+    public function __construct($options = [])
+    {
+        /* options =>
+         *   join_table - name of the join table if not in lexical order
+         *   foreign_key -
+         *   association_foreign_key - default is {assoc_class}_id
+         *   uniq - if true duplicate assoc objects will be ignored
+         *   validate
+         */
+    }
 
-	public function load(Model $model)
-	{
-
-	}
+    public function load(Model $model) {}
 }
 
 /**
@@ -693,49 +688,50 @@ class HasAndBelongsToMany extends AbstractRelationship
  */
 class BelongsTo extends AbstractRelationship
 {
-	public function __construct($options=[])
-	{
-		parent::__construct($options);
+    public function __construct($options = [])
+    {
+        parent::__construct($options);
 
-		if (!$this->class_name) {
+        if (!$this->class_name) {
             $this->set_inferred_class_name();
         }
 
-		//infer from class_name
-		if (!$this->foreign_key) {
+        //infer from class_name
+        if (!$this->foreign_key) {
             $this->foreign_key = [Inflector::instance()->keyify($this->class_name)];
         }
-	}
+    }
 
-	public function __get($name)
-	{
-		if($name === 'primary_key' && (!property_exists($this, 'primary_key') || $this->primary_key === null)) {
-			$this->primary_key = [Table::load($this->class_name)->pk[0]];
-		}
+    public function __get($name)
+    {
+        if ($name === 'primary_key' && (!property_exists($this, 'primary_key') || $this->primary_key === null)) {
+            $this->primary_key = [Table::load($this->class_name)->pk[0]];
+        }
 
-		return $this->$name;
-	}
+        return $this->$name;
+    }
 
-	public function load(Model $model)
-	{
-		$keys = [];
-		$inflector = Inflector::instance();
+    public function load(Model $model)
+    {
+        $keys = [];
+        $inflector = Inflector::instance();
 
-		foreach ($this->foreign_key as $key)
-			$keys[] = $inflector->variablize($key);
+        foreach ($this->foreign_key as $key) {
+            $keys[] = $inflector->variablize($key);
+        }
 
-		if (!($conditions = $this->create_conditions_from_keys($model, $this->primary_key, $keys))) {
+        if (!($conditions = $this->create_conditions_from_keys($model, $this->primary_key, $keys))) {
             return null;
         }
 
-		$options = $this->unset_non_finder_options($this->options);
-		$options['conditions'] = $conditions;
-		$class = $this->class_name;
-		return $class::first($options);
-	}
+        $options = $this->unset_non_finder_options($this->options);
+        $options['conditions'] = $conditions;
+        $class = $this->class_name;
+        return $class::first($options);
+    }
 
-	public function load_eagerly($models, $attributes, $includes, Table $table)
-	{
-		$this->query_and_attach_related_models_eagerly($table,$models?:[],$attributes,$includes, $this->primary_key,$this->foreign_key);
-	}
+    public function load_eagerly($models, $attributes, $includes, Table $table)
+    {
+        $this->query_and_attach_related_models_eagerly($table, $models ?: [], $attributes, $includes, $this->primary_key, $this->foreign_key);
+    }
 }

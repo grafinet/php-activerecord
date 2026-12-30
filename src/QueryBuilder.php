@@ -38,7 +38,7 @@ final class QueryBuilder
     public const string ORDER_DESC = 'DESC';
 
     private array $select = [];
-    private ?string $from = null;
+    private string|null $from = null;
     private array $joins = [];
     private array $joinsParameters = [];
     private array $where = [];
@@ -49,18 +49,17 @@ final class QueryBuilder
     private array $having = [];
     private array $havingParameters = [];
     private array $order = [];
-    private ?int $limit = null;
-    private ?int $offset = null;
+    private int|null $limit = null;
+    private int|null $offset = null;
     private array $include = [];
 
     /**
      * @param class-string<T>|null $modelClass
      */
     public function __construct(
-        private readonly ?string $modelClass,
-        private readonly ?string $tableAlias,
-    )
-    {
+        private readonly string|null $modelClass,
+        private readonly string|null $tableAlias,
+    ) {
         if ($this->tableAlias) {
             $tableName = $this->modelClass::$table_name ?: Inflector::instance()->tableize(basename(str_replace('\\', '/', $this->modelClass)));
             $this->from = sprintf('`%s` `%s`', $tableName, $this->tableAlias);
@@ -72,7 +71,7 @@ final class QueryBuilder
      * @param class-string<T>|null $modelClass
      * @return self<T>
      */
-    public static function create(?string $modelClass = null, ?string $tableAlias = null): self
+    public static function create(string|null $modelClass = null, string|null $tableAlias = null): self
     {
         return new self($modelClass, $tableAlias);
     }
@@ -82,6 +81,7 @@ final class QueryBuilder
         if (!$this->modelClass) {
             throw new RuntimeException('Model class not specified');
         }
+
         return "{$this->modelClass}::{$methodName}";
     }
 
@@ -121,6 +121,7 @@ final class QueryBuilder
         if ($diff = array_diff_key($options, array_flip(['conditions', 'limit', 'order']))) {
             throw new RuntimeException('Unsupported options array keys for deleteAll: ' . implode(', ', $diff));
         }
+
         $func = $this->getStaticMethodToCall('delete_all');
         return $func($options);
     }
@@ -134,6 +135,7 @@ final class QueryBuilder
         if ($diff = array_diff_key($options, array_flip(['conditions', 'limit', 'order']))) {
             throw new RuntimeException('Unsupported options array keys for updateAll: ' . implode(', ', array_keys($diff)));
         }
+
         $options['set'] = $setValues;
         $func = $this->getStaticMethodToCall('update_all');
         return $func($options);
@@ -166,43 +168,55 @@ final class QueryBuilder
         if ($this->select) {
             $options['select'] = implode(', ', $this->select);
         }
+
         if ($this->from) {
             $options['from'] = $this->from;
         }
+
         if ($this->joins) {
             $options['joins'] = implode("\n", $this->joins);
         }
+
         if ($this->group) {
             $options['group'] = implode(", ", $this->group);
         }
+
         if ($this->having) {
             $options['having'] = implode(" AND ", $this->having);
         }
+
         if ($this->order) {
             $options['order'] = implode(", ", $this->order);
         }
+
         if ($this->limit) {
             $options['limit'] = $this->limit;
         }
+
         if ($this->offset) {
             $options['offset'] = $this->offset;
         }
+
         if ($this->include) {
             $options['include'] = $this->include;
         }
+
         $params = array_merge($this->joinsParameters, $this->whereParameters, $this->orWhereParameters, $this->havingParameters);
         if ($params && !$this->where) {
             $this->where[] = '1=1';
         }
+
         if ($this->where) {
             $options['conditions'] = [
                 '(' . implode(' AND ', $this->where) . ')',
-                ...$params
+                ...$params,
             ];
         }
+
         if ($this->orWhere) {
             $options['conditions'][0] .= ' AND (' . implode(' OR ', $this->orWhere) . ')';
         }
+
         return $options;
     }
 
@@ -217,6 +231,7 @@ final class QueryBuilder
                 default => throw new RuntimeException(sprintf('Unsupported parameter "%s" for method %s', $option, __METHOD__)),
             };
         }
+
         return $this;
     }
 
@@ -232,7 +247,7 @@ final class QueryBuilder
         return $this;
     }
 
-    public function join(string $tableName, null|string|Operator $on = null, string $type = ''): self
+    public function join(string $tableName, string|Operator|null $on = null, string $type = ''): self
     {
         $join = ltrim(sprintf('%s JOIN %s', $type, $tableName));
         if (null !== $on) {
@@ -240,9 +255,10 @@ final class QueryBuilder
             if ($on instanceof Operator && $on->hasValue()) {
                 if ($on instanceof In) {
                     throw new RuntimeException(
-                        sprintf('Unsupported operator type %s for method %s', $on::class, __METHOD__)
+                        sprintf('Unsupported operator type %s for method %s', $on::class, __METHOD__),
                     );
                 }
+
                 $value = $on->getValue();
                 $values = $value instanceof ValueBag ? $value->getValues() : [$value];
                 if ($values !== []) {
@@ -250,16 +266,17 @@ final class QueryBuilder
                 }
             }
         }
+
         $this->joins[] = $join;
         return $this;
     }
 
-    public function leftJoin(string $tableName, null|string|Operator $on = null): self
+    public function leftJoin(string $tableName, string|Operator|null $on = null): self
     {
         return $this->join($tableName, $on, 'LEFT');
     }
 
-    public function rightJoin(string $tableName, null|string|Operator $on = null): self
+    public function rightJoin(string $tableName, string|Operator|null $on = null): self
     {
         return $this->join($tableName, $on, 'RIGHT');
     }
@@ -270,10 +287,12 @@ final class QueryBuilder
             $value = $where->getValue();
             $values = $value instanceof ValueBag ? $value->getValues() : [$value];
         }
+
         $this->where[] = (string)$where;
         if ($values !== []) {
             $this->whereParameters = array_merge($this->whereParameters, $values);
         }
+
         return $this;
     }
 
@@ -288,10 +307,12 @@ final class QueryBuilder
             $value = $where->getValue();
             $values = $value instanceof ValueBag ? $value->getValues() : [$value];
         }
+
         $this->orWhere[] = (string)$where;
         if ($values !== []) {
             $this->orWhereParameters = array_merge($this->orWhereParameters, $values);
         }
+
         return $this;
     }
 
@@ -306,16 +327,19 @@ final class QueryBuilder
         if ($having instanceof Operator && $having->hasValue()) {
             if ($having instanceof In) {
                 throw new RuntimeException(
-                    sprintf('Unsupported operator type %s for method %s', $having::class, __METHOD__)
+                    sprintf('Unsupported operator type %s for method %s', $having::class, __METHOD__),
                 );
             }
+
             $value = $having->getValue();
             $values = $value instanceof ValueBag ? $value->getValues() : [$value];
         }
+
         $this->having[] = (string)$having;
         if ($values !== []) {
             $this->havingParameters = array_merge($this->havingParameters, $values);
         }
+
         return $this;
     }
 
@@ -343,8 +367,8 @@ final class QueryBuilder
             $this->include,
             ...array_map(
                 fn($item) => is_array($item) ? $item : [$item],
-                $include
-            )
+                $include,
+            ),
         );
         return $this;
     }

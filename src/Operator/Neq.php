@@ -12,6 +12,7 @@ class Neq extends Eq
         if ($this->value === null) {
             return sprintf('%s IS NOT NULL', $this->columnName);
         }
+
         return sprintf('%s != ?', $this->columnName);
     }
 }

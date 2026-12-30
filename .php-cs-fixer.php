@@ -5,13 +5,13 @@ use PhpCsFixer\Runner\Parallel\ParallelConfig;
 
 require_once __DIR__ . '/vendor/autoload.php';
 
-$finder = new PhpCsFixer\Finder()
+$finder = (new PhpCsFixer\Finder())
     ->in(__DIR__ . '/src')
     ->in(__DIR__ . '/lib')
     ->exclude([__DIR__ . '/tests'])
 ;
 
-return new PhpCsFixer\Config()
+return (new PhpCsFixer\Config())
     ->setParallelConfig(new ParallelConfig(4, 20))
     ->registerCustomFixers(new Fixers())
     ->setRules([

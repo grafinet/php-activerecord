@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @package ActiveRecord
  */
@@ -15,8 +16,8 @@ use PDOException;
  */
 class OciAdapter extends Connection
 {
-    static $QUOTE_CHARACTER = '';
-    static $DEFAULT_PORT = 1521;
+    public static $QUOTE_CHARACTER = '';
+    public static $DEFAULT_PORT = 1521;
 
     public $dsn_params;
 
@@ -25,7 +26,8 @@ class OciAdapter extends Connection
         try {
             $this->dsn_params = isset($info->charset) ? ";charset=$info->charset" : "";
             $this->connection = new PDO("oci:dbname=//$info->host/$info->db$this->dsn_params", $info->user, $info->pass, static::$PDO_OPTIONS);
-        } catch (PDOException $e) {
+        }
+        catch (PDOException $e) {
             throw new DatabaseException($e);
         }
     }
@@ -60,7 +62,7 @@ class OciAdapter extends Connection
 
     // $string = DD-MON-YYYY HH12:MI:SS(\.[0-9]+) AM
     #[\Override]
-    public function string_to_datetime($string): ?\DateTimeInterface
+    public function string_to_datetime($string): \DateTimeInterface|null
     {
         return parent::string_to_datetime(str_replace('.000000', '', $string));
     }
@@ -108,7 +110,8 @@ class OciAdapter extends Connection
         if ($column['data_type'] == 'number') {
             if ($column['data_scale'] > 0) {
                 $column['data_type'] = 'decimal';
-            } elseif ($column['data_scale'] == 0) {
+            }
+            elseif ($column['data_scale'] == 0) {
                 $column['data_type'] = 'int';
             }
         }
@@ -146,7 +149,7 @@ class OciAdapter extends Connection
             'time' => ['name' => 'DATE'],
             'date' => ['name' => 'DATE'],
             'binary' => ['name' => 'BLOB'],
-            'boolean' => ['name' => 'NUMBER', 'length' => 1]
+            'boolean' => ['name' => 'NUMBER', 'length' => 1],
         ];
     }
 }

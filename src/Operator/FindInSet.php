@@ -10,10 +10,8 @@ class FindInSet implements Operator
     public function __construct(
         protected readonly string $set,
         private readonly mixed    $value,
-        private readonly bool     $not = false
-    )
-    {
-    }
+        private readonly bool     $not = false,
+    ) {}
 
     public static function create(string $set, mixed $value, bool $not = false): static
     {
@@ -25,6 +23,7 @@ class FindInSet implements Operator
         if ($this->not) {
             return sprintf('NOT FIND_IN_SET(?, %s)', $this->set);
         }
+
         return sprintf('FIND_IN_SET(?, %s)', $this->set);
     }
 

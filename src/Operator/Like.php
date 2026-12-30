@@ -9,10 +9,8 @@ class Like implements Operator
     public function __construct(
         protected readonly string $columnName,
         private readonly string $value,
-        private readonly bool $rawValue = false
-    )
-    {
-    }
+        private readonly bool $rawValue = false,
+    ) {}
 
     public static function create(string $columnName, string $value, bool $rawValue = false): static
     {
@@ -34,6 +32,7 @@ class Like implements Operator
         if ($this->rawValue) {
             return $this->value;
         }
+
         return '%' . $this->value . '%';
     }
 }

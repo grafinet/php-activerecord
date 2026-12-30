@@ -11,14 +11,14 @@ return RectorConfig::configure()
         __DIR__ . '/test',
     ])
     ->withPhpSets(
-        php84: true
+        php84: true,
     )
     ->withTypeCoverageLevel(0)
     ->withPreparedSets(
         deadCode: true,
-        codeQuality: true
+        codeQuality: true,
     )
-	->withSkip([
-		\Rector\Php55\Rector\String_\StringClassNameToClassConstantRector::class,
-	])
+    ->withSkip([
+        \Rector\Php55\Rector\String_\StringClassNameToClassConstantRector::class,
+    ])
 ;

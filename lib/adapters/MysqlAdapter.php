@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @package ActiveRecord
  */
@@ -15,7 +16,7 @@ use PDOStatement;
  */
 class MysqlAdapter extends Connection
 {
-    static $DEFAULT_PORT = 3306;
+    public static $DEFAULT_PORT = 3306;
 
     public function limit($sql, $offset, $limit): string
     {
@@ -52,13 +53,16 @@ class MysqlAdapter extends Connection
         if ($column['type'] == 'timestamp' || $column['type'] == 'datetime') {
             $c->raw_type = 'datetime';
             $c->length = 19;
-        } elseif ($column['type'] == 'date') {
+        }
+        elseif ($column['type'] == 'date') {
             $c->raw_type = 'date';
             $c->length = 10;
-        } elseif ($column['type'] == 'time') {
+        }
+        elseif ($column['type'] == 'time') {
             $c->raw_type = 'time';
             $c->length = 8;
-        } else {
+        }
+        else {
             preg_match('/^(\w+)(\((\d+(,\d+)?)\))?/', (string)$column['type'], $matches);
 
             $c->raw_type = (count($matches) > 0 ? $matches[1] : $column['type']);
@@ -102,7 +106,7 @@ class MysqlAdapter extends Connection
             'time' => ['name' => 'time'],
             'date' => ['name' => 'date'],
             'binary' => ['name' => 'blob'],
-            'boolean' => ['name' => 'tinyint', 'length' => 1]
+            'boolean' => ['name' => 'tinyint', 'length' => 1],
         ];
     }
 

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @package ActiveRecord
  */
@@ -16,15 +17,16 @@ use PDOException;
  */
 class SqlsrvAdapter extends Connection
 {
-    static $QUOTE_CHARACTER = '';
-    static $DEFAULT_PORT = 1433;
+    public static $QUOTE_CHARACTER = '';
+    public static $DEFAULT_PORT = 1433;
 
     protected function __construct($info)
     {
         try {
             $host = isset($info->port) ? "$info->host, $info->port" : $info->host;
             $this->connection = new PDO("sqlsrv:Server=$host;Database=$info->db", $info->user, $info->pass, static::$PDO_OPTIONS);
-        } catch (PDOException $e) {
+        }
+        catch (PDOException $e) {
             throw new DatabaseException($e);
         }
     }
@@ -131,7 +133,7 @@ class SqlsrvAdapter extends Connection
             'time' => ['name' => 'time'],
             'date' => ['name' => 'date'],
             'binary' => ['name' => 'blob'],
-            'boolean' => ['name' => 'bit']
+            'boolean' => ['name' => 'bit'],
         ];
     }
 

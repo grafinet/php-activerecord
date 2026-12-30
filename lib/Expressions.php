@@ -1,7 +1,9 @@
 <?php
+
 /**
  * @package ActiveRecord
  */
+
 namespace ActiveRecord;
 
 /**
@@ -11,190 +13,189 @@ namespace ActiveRecord;
  * 'name = :name AND author = :author'
  * 'id = IN(:ids)'
  * 'id IN(:subselect)'
- * 
+ *
  * @package ActiveRecord
  */
 class Expressions
 {
-	const ParameterMarker = '?';
+    public const ParameterMarker = '?';
 
-	private $expressions;
-	private $values = [];
+    private $expressions;
+    private $values = [];
 
-	public function __construct(private $connection, $expressions=null /* [, $values ... ] */)
-	{
-		$values = null;
+    public function __construct(private $connection, $expressions = null /* [, $values ... ] */)
+    {
+        $values = null;
 
-		if (is_array($expressions))
-		{
-			$glue = func_num_args() > 2 ? func_get_arg(2) : ' AND ';
-			[$expressions, $values] = $this->build_sql_from_hash($expressions,$glue);
-		}
+        if (is_array($expressions)) {
+            $glue = func_num_args() > 2 ? func_get_arg(2) : ' AND ';
+            [$expressions, $values] = $this->build_sql_from_hash($expressions, $glue);
+        }
 
-		if ($expressions != '')
-		{
-			if (!$values) {
-                $values = array_slice(func_get_args(),2);
+        if ($expressions != '') {
+            if (!$values) {
+                $values = array_slice(func_get_args(), 2);
             }
 
-			$this->values = $values;
-			$this->expressions = $expressions;
-		}
-	}
+            $this->values = $values;
+            $this->expressions = $expressions;
+        }
+    }
 
-	/**
-	 * Bind a value to the specific one based index. There must be a bind marker
-	 * for each value bound or to_s() will throw an exception.
-	 */
-	public function bind($parameter_number, $value)
-	{
-		if ($parameter_number <= 0) {
+    /**
+     * Bind a value to the specific one based index. There must be a bind marker
+     * for each value bound or to_s() will throw an exception.
+     */
+    public function bind($parameter_number, $value)
+    {
+        if ($parameter_number <= 0) {
             throw new ExpressionsException("Invalid parameter index: $parameter_number");
         }
 
-		$this->values[$parameter_number-1] = $value;
-	}
+        $this->values[$parameter_number - 1] = $value;
+    }
 
-	public function bind_values($values)
-	{
-		$this->values = $values;
-	}
+    public function bind_values($values)
+    {
+        $this->values = $values;
+    }
 
-	/**
-	 * Returns all the values currently bound.
-	 */
-	public function values()
-	{
-		return $this->values;
-	}
+    /**
+     * Returns all the values currently bound.
+     */
+    public function values()
+    {
+        return $this->values;
+    }
 
-	/**
-	 * Returns the connection object.
-	 */
-	public function get_connection()
-	{
-		return $this->connection;
-	}
+    /**
+     * Returns the connection object.
+     */
+    public function get_connection()
+    {
+        return $this->connection;
+    }
 
-	/**
-	 * Sets the connection object. It is highly recommended to set this so we can
-	 * use the adapter's native escaping mechanism.
-	 *
-	 * @param string $connection a Connection instance
-	 */
-	public function set_connection($connection)
-	{
-		$this->connection = $connection;
-	}
+    /**
+     * Sets the connection object. It is highly recommended to set this so we can
+     * use the adapter's native escaping mechanism.
+     *
+     * @param string $connection a Connection instance
+     */
+    public function set_connection($connection)
+    {
+        $this->connection = $connection;
+    }
 
-	public function to_s($substitute=false, &$options=null)
-	{
-		if (!$options) {
+    public function to_s($substitute = false, &$options = null)
+    {
+        if (!$options) {
             $options = [];
         }
-		
-		$values = array_key_exists('values',$options) ? $options['values'] : $this->values;
 
-		$ret = "";
-		$num_values = count($values);
-		$quotes = 0;
+        $values = array_key_exists('values', $options) ? $options['values'] : $this->values;
 
-		for ($i=0,$n=strlen((string)$this->expressions),$j=0; $i<$n; ++$i)
-		{
-			$ch = $this->expressions[$i];
+        $ret = "";
+        $num_values = count($values);
+        $quotes = 0;
 
-			if ($ch == self::ParameterMarker)
-			{
-				if ($quotes % 2 === 0)
-				{
-					if ($j > $num_values-1) {
+        for ($i = 0,$n = strlen((string)$this->expressions),$j = 0; $i < $n; ++$i) {
+            $ch = $this->expressions[$i];
+
+            if ($ch == self::ParameterMarker) {
+                if ($quotes % 2 === 0) {
+                    if ($j > $num_values - 1) {
                         throw new ExpressionsException("No bound parameter for index $j");
                     }
 
-					$ch = $this->substitute($values,$substitute,$i,$j++);
-				}
-			}
-			elseif ($ch == '\'' && $i > 0 && $this->expressions[$i-1] != '\\') {
+                    $ch = $this->substitute($values, $substitute, $i, $j++);
+                }
+            }
+            elseif ($ch == '\'' && $i > 0 && $this->expressions[$i - 1] != '\\') {
                 ++$quotes;
             }
 
-			$ret .= $ch;
-		}
-		return $ret;
-	}
+            $ret .= $ch;
+        }
 
-	private function build_sql_from_hash(&$hash, $glue)
-	{
-		$sql = $g = "";
+        return $ret;
+    }
 
-		foreach ($hash as $_name => $value)
-		{
-			$name = $this->connection ? $this->connection->quote_name($_name) : $_name;
+    private function build_sql_from_hash(&$hash, $glue)
+    {
+        $sql = $g = "";
 
-			if (is_array($value)) {
+        foreach ($hash as $_name => $value) {
+            $name = $this->connection ? $this->connection->quote_name($_name) : $_name;
+
+            if (is_array($value)) {
                 $sql .= "$g$name IN(?)";
-            } elseif (is_null($value)){
-				$sql .= "$g$name IS NULL";
-				unset($hash[$_name]);
-			} else {
+            }
+            elseif (is_null($value)) {
+                $sql .= "$g$name IS NULL";
+                unset($hash[$_name]);
+            }
+            else {
                 $sql .= "$g$name=?";
             }
 
-			$g = $glue;
-		}
-		return [$sql,array_values($hash)];
-	}
+            $g = $glue;
+        }
 
-	private function substitute(&$values, $substitute, $pos, $parameter_index)
-	{
-		$value = $values[$parameter_index];
+        return [$sql,array_values($hash)];
+    }
 
-		if (is_array($value))
-		{
-			$value_count = count($value);
+    private function substitute(&$values, $substitute, $pos, $parameter_index)
+    {
+        $value = $values[$parameter_index];
 
-			if ($value_count === 0) {
+        if (is_array($value)) {
+            $value_count = count($value);
+
+            if ($value_count === 0) {
                 if ($substitute) {
                     return 'NULL';
-                } else {
+                }
+                else {
                     return self::ParameterMarker;
                 }
             }
 
-			if ($substitute)
-			{
-				$ret = '';
+            if ($substitute) {
+                $ret = '';
 
-				for ($i=0, $n=$value_count; $i<$n; ++$i)
-					$ret .= ($i > 0 ? ',' : '') . $this->stringify_value($value[$i]);
+                for ($i = 0, $n = $value_count; $i < $n; ++$i) {
+                    $ret .= ($i > 0 ? ',' : '') . $this->stringify_value($value[$i]);
+                }
 
-				return $ret;
-			}
-			return implode(',',array_fill(0,$value_count,self::ParameterMarker));
-		}
+                return $ret;
+            }
 
-		if ($substitute) {
+            return implode(',', array_fill(0, $value_count, self::ParameterMarker));
+        }
+
+        if ($substitute) {
             return $this->stringify_value($value);
         }
 
-		return $this->expressions[$pos];
-	}
+        return $this->expressions[$pos];
+    }
 
-	private function stringify_value($value)
-	{
-		if (is_null($value)) {
+    private function stringify_value($value)
+    {
+        if (is_null($value)) {
             return "NULL";
         }
 
-		return is_string($value) ? $this->quote_string($value) : $value;
-	}
+        return is_string($value) ? $this->quote_string($value) : $value;
+    }
 
-	private function quote_string($value)
-	{
-		if ($this->connection) {
+    private function quote_string($value)
+    {
+        if ($this->connection) {
             return $this->connection->escape($value);
         }
 
-		return "'" . str_replace("'","''",$value) . "'";
-	}
+        return "'" . str_replace("'", "''", $value) . "'";
+    }
 }

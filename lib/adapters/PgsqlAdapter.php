@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @package ActiveRecord
  */
@@ -12,8 +13,8 @@ namespace ActiveRecord;
  */
 class PgsqlAdapter extends Connection
 {
-    static $QUOTE_CHARACTER = '"';
-    static $DEFAULT_PORT = 5432;
+    public static $QUOTE_CHARACTER = '"';
+    public static $DEFAULT_PORT = 5432;
 
     #[\Override]
     public function supports_sequences(): bool
@@ -84,10 +85,12 @@ SQL;
         if (str_starts_with((string)$column['type'], 'timestamp')) {
             $c->raw_type = 'datetime';
             $c->length = 19;
-        } elseif ($column['type'] == 'date') {
+        }
+        elseif ($column['type'] == 'date') {
             $c->raw_type = 'date';
             $c->length = 10;
-        } else {
+        }
+        else {
             preg_match('/^(\w+)(\((\d+(,\d+)?)\))?/', (string)$column['type'], $matches);
 
             $c->raw_type = (count($matches) > 0 ? $matches[1] : $column['type']);
@@ -105,10 +108,12 @@ SQL;
 
             if (count($matches) === 2) {
                 $c->sequence = $matches[1];
-            } else {
+            }
+            else {
                 $c->default = $c->cast($column['default'], $this);
             }
         }
+
         return $c;
     }
 
@@ -130,7 +135,7 @@ SQL;
             'time' => ['name' => 'time'],
             'date' => ['name' => 'date'],
             'binary' => ['name' => 'binary'],
-            'boolean' => ['name' => 'boolean']
+            'boolean' => ['name' => 'boolean'],
         ];
     }
 

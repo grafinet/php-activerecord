@@ -1,7 +1,9 @@
 <?php
+
 /**
  * @package ActiveRecord
  */
+
 namespace ActiveRecord;
 
 /**
@@ -14,7 +16,7 @@ namespace ActiveRecord;
  */
 interface DateTimeInterface
 {
-	/**
+    /**
      * Indicates this object is an attribute of the specified model, with the given attribute name.
      *
      * @param Model $model The model this object is an attribute of
@@ -22,13 +24,13 @@ interface DateTimeInterface
      */
     public function attribute_of($model, $attribute_name): void;
 
-	/**
-	 * Formats the DateTime to the specified format.
-	 */
-	public function format($format=null): string;
+    /**
+     * Formats the DateTime to the specified format.
+     */
+    public function format($format = null): string;
 
-	/**
-	 * See http://php.net/manual/en/datetime.createfromformat.php
-	 */
-	public static function createFromFormat($format, $time, $tz = null): \DateTime|false;
+    /**
+     * See http://php.net/manual/en/datetime.createfromformat.php
+     */
+    public static function createFromFormat($format, $datetime, $timezone = null): \DateTime|false;
 }

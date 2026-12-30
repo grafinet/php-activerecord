@@ -8,10 +8,8 @@ class Eq implements Operator
 {
     public function __construct(
         protected readonly string $columnName,
-        protected mixed $value
-    )
-    {
-    }
+        protected mixed $value,
+    ) {}
 
     public static function create(string $columnName, mixed $value): static
     {
@@ -23,6 +21,7 @@ class Eq implements Operator
         if ($this->value === null) {
             return sprintf('%s IS NULL', $this->columnName);
         }
+
         return sprintf('%s = ?', $this->columnName);
     }
 

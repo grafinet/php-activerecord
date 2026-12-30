@@ -8,9 +8,8 @@ class Lt implements Operator
 {
     public function __construct(
         protected readonly string $columnName,
-        private readonly mixed $value
-    )
-    {
+        private readonly mixed $value,
+    ) {
         if (null === $this->value) {
             throw new \RuntimeException("Parameter \$value cannot be NULL for " . static::class);
         }

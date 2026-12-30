@@ -1,4 +1,5 @@
 <?php
+
 /**
  * @package ActiveRecord
  */
@@ -16,8 +17,7 @@ use PDOStatement;
  */
 class SqliteAdapter extends Connection
 {
-
-    static $datetime_format = 'Y-m-d H:i:s';
+    public static $datetime_format = 'Y-m-d H:i:s';
     private static PDO|null $cached_connection = null;
 
     /**
@@ -32,6 +32,7 @@ class SqliteAdapter extends Connection
         if (self::$cached_connection == null) {
             self::$cached_connection = new PDO("sqlite:$info->host", null, null, static::$PDO_OPTIONS);
         }
+
         $this->connection = self::$cached_connection;
     }
 
@@ -66,9 +67,9 @@ class SqliteAdapter extends Connection
         $c->nullable = !(bool)$column['notnull'];
         $c->pk = (bool)$column['pk'];
         $c->auto_increment = in_array(
-                strtoupper((string)$column['type']),
-                ['INT', 'INTEGER']
-            ) && $c->pk;
+            strtoupper((string)$column['type']),
+            ['INT', 'INTEGER'],
+        ) && $c->pk;
 
         $column['type'] = preg_replace('/ +/', ' ', (string)$column['type']);
         $column['type'] = str_replace(['(', ')'], ' ', $column['type']);
@@ -87,7 +88,8 @@ class SqliteAdapter extends Connection
 
         if ($c->type == Column::DATETIME) {
             $c->length = 19;
-        } elseif ($c->type == Column::DATE) {
+        }
+        elseif ($c->type == Column::DATE) {
             $c->length = 10;
         }
 
@@ -131,7 +133,7 @@ class SqliteAdapter extends Connection
             'time' => ['name' => 'time'],
             'date' => ['name' => 'date'],
             'binary' => ['name' => 'blob'],
-            'boolean' => ['name' => 'boolean']
+            'boolean' => ['name' => 'boolean'],
         ];
     }
 

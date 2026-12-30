@@ -8,9 +8,8 @@ class In implements Operator
 {
     public function __construct(
         protected readonly string $columnName,
-        private readonly array $values
-    )
-    {
+        private readonly array $values,
+    ) {
         if ($this->values === []) {
             throw new \RuntimeException("Parameter \$value cannot be empty array for " . static::class);
         }

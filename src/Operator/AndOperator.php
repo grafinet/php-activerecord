@@ -15,6 +15,7 @@ class AndOperator implements Operator
             if ($item instanceof Operator && $item->hasValue()) {
                 $this->values[] = $item->getValue();
             }
+
             $this->items[] = (string)$item;
         }
     }
@@ -34,8 +35,8 @@ class AndOperator implements Operator
         return $this->values !== [];
     }
 
-    public function getValue(): ?ValueBag
+    public function getValue(): ValueBag|null
     {
-        return $this->values ? new ValueBag($this->values): null;
+        return $this->values ? new ValueBag($this->values) : null;
     }
 }
