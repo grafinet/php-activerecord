@@ -26,8 +26,6 @@ abstract class Connection
      * NOTE!: The DateTime "format" used must not include a time-zone (name, abbreviation, etc) or offset.
      * Including one will cause PHP to ignore the passed in time-zone in the 3rd argument.
      * See bug: https://bugs.php.net/bug.php?id=61022
-     *
-     * @var string
      */
     public const string DATETIME_TRANSLATE_FORMAT = 'Y-m-d\TH:i:s';
 
@@ -96,7 +94,6 @@ abstract class Connection
      *   OR
      *   A connection name that is set in ActiveRecord\Config
      *   If null it will use the default connection specified by ActiveRecord\Config->set_default_connection
-     * @return Connection
      * @see parse_connection_url
      * @throws DatabaseException
      */
@@ -588,15 +585,12 @@ abstract class Connection
      * Query for column meta info and return statement handle.
      *
      * @param string $table Name of a table
-     * @return PDOStatement
      */
     abstract public function query_column_info($table): PDOStatement;
 
     /**
      * Query for all tables in the current database. The result must only
      * contain one column which has the name of the table.
-     *
-     * @return PDOStatement
      */
     abstract public function query_for_tables(): PDOStatement;
 

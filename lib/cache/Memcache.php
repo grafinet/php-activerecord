@@ -6,7 +6,7 @@ class Memcache
 {
     public const int DEFAULT_PORT = 11211;
 
-    private \Memcache $memcache;
+    private readonly \Memcache $memcache;
 
     /**
      * Creates a Memcache instance.

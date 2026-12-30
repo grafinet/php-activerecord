@@ -16,8 +16,8 @@ return RectorConfig::configure()
     ->withTypeCoverageLevel(0)
     ->withPreparedSets(
         deadCode: true,
-        codeQuality: true,
     )
+    ->withCodeQualityLevel(5)
     ->withSkip([
         \Rector\Php55\Rector\String_\StringClassNameToClassConstantRector::class,
     ])

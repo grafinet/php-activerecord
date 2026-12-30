@@ -48,24 +48,24 @@ class RelationshipTest extends DatabaseTest
 
 	protected function assert_default_belongs_to($event, $association_name='venue')
 	{
-		$this->assert_true($event->$association_name instanceof Venue);
+		$this->assert_true($event->{$association_name} instanceof Venue);
 		$this->assert_equals(5,$event->id);
-		$this->assert_equals('West Chester',$event->$association_name->city);
-		$this->assert_equals(6,$event->$association_name->id);
+		$this->assert_equals('West Chester',$event->{$association_name}->city);
+		$this->assert_equals(6,$event->{$association_name}->id);
 	}
 
 	protected function assert_default_has_many($venue, $association_name='events')
 	{
 		$this->assert_equals(2,$venue->id);
-		$this->assert_true(count($venue->$association_name) > 1);
+		$this->assert_true(count($venue->{$association_name}) > 1);
 		$this->assert_equals('Yeah Yeah Yeahs',$venue->{$association_name}[0]->title);
 	}
 
 	protected function assert_default_has_one($employee, $association_name='position')
 	{
-		$this->assert_true($employee->$association_name instanceof Position);
-		$this->assert_equals('physicist',$employee->$association_name->title);
-		$this->assert_not_null($employee->id, $employee->$association_name->title);
+		$this->assert_true($employee->{$association_name} instanceof Position);
+		$this->assert_equals('physicist',$employee->{$association_name}->title);
+		$this->assert_not_null($employee->id, $employee->{$association_name}->title);
 	}
 
 	public function test_has_many_basic()
@@ -573,7 +573,7 @@ class RelationshipTest extends DatabaseTest
 
 		foreach ($assocs as $assoc)
 		{
-			$this->assertIsArray($relationship = $authors[0]->$assoc);
+			$this->assertIsArray($relationship = $authors[0]->{$assoc});
 
 			foreach ($relationship as $a)
 				$this->assert_equals($authors[0]->author_id,$a->author_id);
@@ -581,8 +581,8 @@ class RelationshipTest extends DatabaseTest
 
 		foreach ($assocs as $assoc)
 		{
-			$this->assertIsArray($authors[1]->$assoc);
-            $isEmpty = empty($authors[1]->$assoc);
+			$this->assertIsArray($authors[1]->{$assoc});
+            $isEmpty = empty($authors[1]->{$assoc});
 			$this->assertTrue($isEmpty);
 		}
 

@@ -65,7 +65,7 @@ class SQLBuilder implements \Stringable
     public function to_s()
     {
         $func = 'build_' . strtolower((string)$this->operation);
-        return $this->$func();
+        return $this->{$func}();
     }
 
     /**

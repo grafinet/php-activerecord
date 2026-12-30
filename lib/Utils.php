@@ -135,7 +135,7 @@ function collect(&$enumerable, $name_or_closure)
 
     foreach ($enumerable as $value) {
         if (is_string($name_or_closure)) {
-            $ret[] = is_array($value) ? $value[$name_or_closure] : $value->$name_or_closure;
+            $ret[] = is_array($value) ? $value[$name_or_closure] : $value->{$name_or_closure};
         }
         elseif ($name_or_closure instanceof Closure) {
             $ret[] = $name_or_closure($value);

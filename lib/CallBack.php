@@ -194,7 +194,7 @@ class CallBack
 
         if ($registry) {
             foreach ($registry as $method) {
-                $ret = ($method instanceof Closure ? $method($model) : $model->$method());
+                $ret = ($method instanceof Closure ? $method($model) : $model->{$method}());
 
                 if (false === $ret && $first === 'before') {
                     return false;

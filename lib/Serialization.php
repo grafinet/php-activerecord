@@ -136,7 +136,7 @@ abstract class Serialization implements \Stringable
 
             foreach ($this->options['methods'] as $method) {
                 if (method_exists($this->model, $method)) {
-                    $this->attributes[$method] = $this->model->$method();
+                    $this->attributes[$method] = $this->model->{$method}();
                 }
             }
         }
@@ -147,7 +147,7 @@ abstract class Serialization implements \Stringable
         if (isset($this->options['only_method'])) {
             $method = $this->options['only_method'];
             if (method_exists($this->model, $method)) {
-                $this->attributes = $this->model->$method();
+                $this->attributes = $this->model->{$method}();
             }
         }
     }
@@ -166,7 +166,7 @@ abstract class Serialization implements \Stringable
                 }
 
                 try {
-                    $assoc = $this->model->$association;
+                    $assoc = $this->model->{$association};
 
                     if ($assoc === null) {
                         $this->attributes[$association] = null;

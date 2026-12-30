@@ -17,14 +17,8 @@ use const DEBUG_BACKTRACE_IGNORE_ARGS;
  */
 class ActiveRecordLogger
 {
-    /**
-     * @var array
-     */
     protected static array $connections = [];
 
-    /**
-     * @var array
-     */
     protected array $queries = [];
 
     /**
@@ -58,9 +52,6 @@ class ActiveRecordLogger
         ];
     }
 
-    /**
-     * @return array
-     */
     public function getConnections(): array
     {
         return self::$connections;
@@ -86,8 +77,6 @@ class ActiveRecordLogger
 
     /**
      * @param float $time
-     *
-     * @return ActiveRecordLogger
      */
     public function setLastQueryTime($time): static
     {
@@ -97,8 +86,6 @@ class ActiveRecordLogger
 
     /**
      * @param boolean $enable
-     *
-     * @return ActiveRecordLogger
      */
     public function enableBacktrace($enable = true): static
     {
@@ -106,9 +93,6 @@ class ActiveRecordLogger
         return $this;
     }
 
-    /**
-     * @return array
-     */
     public function getQueries(): array
     {
         return $this->queries;

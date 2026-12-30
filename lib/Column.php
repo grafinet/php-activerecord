@@ -229,7 +229,7 @@ class Column
     {
         $new = new static();
         foreach ($array as $key => $val) {
-            $new->$key = $val;
+            $new->{$key} = $val;
         }
 
         return $new;

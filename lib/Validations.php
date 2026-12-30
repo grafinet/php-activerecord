@@ -138,7 +138,7 @@ class Validations
     {
         foreach ($this->validators as $validate) {
             $definition = $this->klass->getStaticPropertyValue($validate);
-            $this->$validate(wrap_strings_in_arrays($definition));
+            $this->{$validate}(wrap_strings_in_arrays($definition));
         }
 
         $model_reflection = Reflections::instance()->get($this->model);
@@ -254,7 +254,7 @@ class Validations
         foreach ($attrs as $attr) {
             $options = array_merge($configuration, $attr);
             $attribute = $options[0];
-            $var = $this->model->$attribute;
+            $var = $this->model->{$attribute};
 
             if (isset($options['in'])) {
                 $enum = $options['in'];
@@ -317,7 +317,7 @@ class Validations
         foreach ($attrs as $attr) {
             $options = array_merge($configuration, $attr);
             $attribute = $options[0];
-            $var = $this->model->$attribute;
+            $var = $this->model->{$attribute};
 
             $numericalityOptions = array_intersect_key(self::$ALL_NUMERICALITY_CHECKS, $options);
 
@@ -422,7 +422,7 @@ class Validations
         foreach ($attrs as $attr) {
             $options = array_merge($configuration, $attr);
             $attribute = $options[0];
-            $var = $this->model->$attribute;
+            $var = $this->model->{$attribute};
 
             if (is_null($options['with']) || !is_string($options['with'])) {
                 throw new ValidationsArgumentError('A regular expression must be supplied as the [with] option of the configuration array.');
@@ -490,7 +490,7 @@ class Validations
             }
 
             $attribute = $options[0];
-            $var = $this->model->$attribute;
+            $var = $this->model->{$attribute};
             if ($this->is_null_with_option($var, $options) || $this->is_blank_with_option($var, $options)) {
                 continue;
             }
@@ -518,14 +518,14 @@ class Validations
                     throw new ValidationsArgumentError("$range_option value cannot use a float for length.");
                 }
 
-                if (!($range_option == 'maximum' && is_null($this->model->$attribute))) {
+                if (!($range_option == 'maximum' && is_null($this->model->{$attribute}))) {
                     $messageOptions = ['is' => 'wrong_length', 'minimum' => 'too_short', 'maximum' => 'too_long'];
 
                     $message = $options['message'] ?? $options[$messageOptions[$range_option]];
 
 
                     $message = str_replace('%d', $option, $message);
-                    $attribute_value = $this->model->$attribute;
+                    $attribute_value = $this->model->{$attribute};
                     $len = strlen((string)$attribute_value);
                     $value = (int)$attr[$range_option];
 
@@ -605,7 +605,7 @@ class Validations
                 $field = $this->model->get_real_attribute_name($field);
                 $quoted_field = $connection->quote_name($field);
                 $sql .= " AND {$quoted_field}=?";
-                $conditions[] = $this->model->$field;
+                $conditions[] = $this->model->{$field};
             }
 
             $conditions[0] = $sql;
@@ -684,9 +684,7 @@ class Errors implements IteratorAggregate, \Stringable
      */
     public function add($attribute, $msg)
     {
-        if (is_null($msg)) {
-            $msg = self::$DEFAULT_ERROR_MESSAGES['invalid'];
-        }
+        $msg ??= self::$DEFAULT_ERROR_MESSAGES['invalid'];
 
         if (!isset($this->errors[$attribute])) {
             $this->errors[$attribute] = [$msg];
@@ -708,7 +706,7 @@ class Errors implements IteratorAggregate, \Stringable
             $msg = self::$DEFAULT_ERROR_MESSAGES['empty'];
         }
 
-        if (empty($this->model->$attribute)) {
+        if (empty($this->model->{$attribute})) {
             $this->add($attribute, $msg);
         }
     }
@@ -740,7 +738,7 @@ class Errors implements IteratorAggregate, \Stringable
             $msg = self::$DEFAULT_ERROR_MESSAGES['blank'];
         }
 
-        if (($value = $this->model->$attribute) === '' || $value === null) {
+        if (($value = $this->model->{$attribute}) === '' || $value === null) {
             $this->add($attribute, $msg);
         }
     }
@@ -764,7 +762,7 @@ class Errors implements IteratorAggregate, \Stringable
      */
     public function on($attribute)
     {
-        $errors = $this->$attribute;
+        $errors = $this->{$attribute};
 
         return $errors && count($errors) === 1 ? $errors[0] : $errors;
     }

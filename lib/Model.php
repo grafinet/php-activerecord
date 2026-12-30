@@ -335,7 +335,7 @@ class Model
         // check for getter
         if (method_exists($this, "get_$name")) {
             $name = "get_$name";
-            $value = $this->$name();
+            $value = $this->{$name}();
             return $value;
         }
 
@@ -409,7 +409,7 @@ class Model
         }
         elseif (method_exists($this, "set_$name")) {
             $name = "set_$name";
-            return $this->$name($value);
+            return $this->{$name}($value);
         }
 
         if (array_key_exists($name, $this->attributes)) {
@@ -527,8 +527,8 @@ class Model
         foreach (static::$delegate as &$item) {
             if (($delegated_name = $this->is_delegated($name, $item))) {
                 $to = $item['to'];
-                if ($this->$to) {
-                    $val = & $this->$to->__get($delegated_name);
+                if ($this->{$to}) {
+                    $val = & $this->{$to}->__get($delegated_name);
                     return $val;
                 }
                 else {
@@ -1071,7 +1071,7 @@ class Model
         $filter = [];
 
         foreach ($attribute_names as $name) {
-            $filter[$name] = $this->$name;
+            $filter[$name] = $this->{$name};
         }
 
         return $filter;
@@ -1225,7 +1225,7 @@ class Model
 
                 // set valid table data
                 try {
-                    $this->$name = $value;
+                    $this->{$name} = $value;
                 }
                 catch (UndefinedPropertyException $e) {
                     $exceptions[] = $e->getMessage();
@@ -1416,8 +1416,8 @@ class Model
             ) {
                 // access association to ensure that the relationship has been loaded
                 // so that we do not double-up on records if we append a newly created
-                $this->$association_name;
-                return $association->$method($this, $args);
+                $this->{$association_name};
+                return $association->{$method}($this, $args);
             }
         }
 

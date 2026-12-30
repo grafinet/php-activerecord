@@ -68,7 +68,6 @@ class Cache
      * @param string $key
      * @param callable $closure
      * @param int $expire in seconds
-     * @return mixed
      */
     public static function get($key, $closure, $expire = null): mixed
     {
@@ -76,9 +75,7 @@ class Cache
             return $closure();
         }
 
-        if (is_null($expire)) {
-            $expire = static::$options['expire'];
-        }
+        $expire ??= static::$options['expire'];
 
         $key = self::get_namespace() . $key;
 
@@ -95,9 +92,7 @@ class Cache
             return;
         }
 
-        if (is_null($expire)) {
-            $expire = static::$options['expire'];
-        }
+        $expire ??= static::$options['expire'];
 
         $key = self::get_namespace() . $key;
         return static::$adapter->write($key, $var, $expire);

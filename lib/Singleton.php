@@ -18,38 +18,28 @@ abstract class Singleton
 {
     /**
      * Array of cached singleton objects.
-     *
-     * @var array
      */
     private static array $instances = [];
 
     /**
      * Static method for instantiating a singleton object.
-     *
-     * @return static
      */
     final public static function instance(): static
     {
         $class_name = static::class;
 
-        if (!isset(self::$instances[$class_name])) {
-            self::$instances[$class_name] = new $class_name();
-        }
+        self::$instances[$class_name] ??= new $class_name();
 
         return self::$instances[$class_name];
     }
 
     /**
      * Singleton objects should not be cloned.
-     *
-     * @return void
      */
     final protected function __clone() {}
 
     /**
      * Similar to a get_called_class() for a child class to invoke.
-     *
-     * @return string
      */
     final protected function get_called_class(): string
     {

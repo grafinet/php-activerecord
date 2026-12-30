@@ -149,8 +149,6 @@ class DateTime extends \DateTime implements DateTimeInterface, Stringable
      *
      * This makes sure that the object doesn't still flag an attached model as
      * dirty after cloning the DateTime object and making modifications to it.
-     *
-     * @return void
      */
     public function __clone()
     {

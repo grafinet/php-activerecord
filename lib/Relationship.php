@@ -200,11 +200,11 @@ abstract class AbstractRelationship implements InterfaceRelationship
         $query_key = $inflector->variablize($query_key);
 
         foreach ($related_models as $related) {
-            $related_models_map[$related->$query_key][] = $related;
+            $related_models_map[$related->{$query_key}][] = $related;
         }
 
         foreach ($models as $model) {
-            $key_to_match = $model->$model_values_key;
+            $key_to_match = $model->{$model_values_key};
 
             if (isset($related_models_map[$key_to_match])) {
                 foreach ($related_models_map[$key_to_match] as $related) {
@@ -708,7 +708,7 @@ class BelongsTo extends AbstractRelationship
             $this->primary_key = [Table::load($this->class_name)->pk[0]];
         }
 
-        return $this->$name;
+        return $this->{$name};
     }
 
     public function load(Model $model)

@@ -584,9 +584,7 @@ class Table
                     continue;
                 }
 
-                if (!isset($delegate['prefix'])) {
-                    $delegate['prefix'] = null;
-                }
+                $delegate['prefix'] ??= null;
 
                 $new_delegate = [
                     'to'		=> $delegate['to'],
