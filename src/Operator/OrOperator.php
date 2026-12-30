@@ -6,7 +6,8 @@ use function implode;
 
 class OrOperator extends AndOperator
 {
-    public function __toString()
+    #[\Override]
+    public function __toString(): string
     {
         return \sprintf('(%s)', implode(' OR ', $this->items));
     }

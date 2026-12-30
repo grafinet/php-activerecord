@@ -7,7 +7,7 @@ class ConnectionManagerTest extends DatabaseTest
 {
 	public function test_get_connection_with_null_connection()
 	{
-		$this->assert_not_null(ConnectionManager::get_connection(null));
+		$this->assert_not_null(ConnectionManager::get_connection());
 		$this->assert_not_null(ConnectionManager::get_connection());
 	}
 

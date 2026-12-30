@@ -63,7 +63,7 @@ class CallBack
 	 *
 	 * @var array
 	 */
-	static protected $VALID_CALLBACKS = array(
+	static protected $VALID_CALLBACKS = [
 		'after_construct',
 		'before_save',
 		'after_save',
@@ -79,7 +79,7 @@ class CallBack
 		'after_validation_on_update',
 		'before_destroy',
 		'after_destroy'
-	);
+	];
 
 	/**
 	 * Container for reflection class of given model
@@ -99,7 +99,7 @@ class CallBack
 	 *
 	 * @var array
 	 */
-	private $registry = array();
+	private $registry = [];
 
 	/**
 	 * Creates a CallBack.
@@ -115,8 +115,9 @@ class CallBack
 			// look for explicitly defined static callback
 			if (($definition = $this->klass->getStaticPropertyValue($name,null)))
 			{
-				if (!is_array($definition))
-					$definition = array($definition);
+				if (!is_array($definition)) {
+                    $definition = [$definition];
+                }
 
 				foreach ($definition as $method_name)
 					$this->register($name,$method_name);
@@ -125,8 +126,9 @@ class CallBack
 			// implicit callbacks that don't need to have a static definition
 			// simply define a method named the same as something in $VALID_CALLBACKS
 			// and the callback is auto-registered
-			elseif ($this->klass->hasMethod($name))
-				$this->register($name,$name);
+			elseif ($this->klass->hasMethod($name)) {
+                $this->register($name,$name);
+            }
 		}
 	}
 
@@ -138,7 +140,7 @@ class CallBack
 	 */
 	public function get_callbacks($name)
 	{
-		return isset($this->registry[$name]) ? $this->registry[$name] : null;
+		return $this->registry[$name] ?? null;
 	}
 
 	/**
@@ -157,27 +159,35 @@ class CallBack
 	 */
 	public function invoke($model, $name, $must_exist=true)
 	{
-		if ($must_exist && !array_key_exists($name, $this->registry))
-			throw new ActiveRecordException("No callbacks were defined for: $name on " . get_class($model));
+		if ($must_exist && !array_key_exists($name, $this->registry)) {
+            throw new ActiveRecordException("No callbacks were defined for: $name on " . $model::class);
+        }
 
 		// if it doesn't exist it might be a /(after|before)_(create|update)/ so we still need to run the save
 		// callback
-		if (!array_key_exists($name, $this->registry))
-			$registry = array();
-		else
-			$registry = $this->registry[$name];
+		$registry = array_key_exists($name, $this->registry) ? $this->registry[$name] : [];
 
 		$first = substr($name,0,6);
 
 		// starts with /(after|before)_(create|update)/
-		if (($first == 'after_' || $first == 'before') && (($second = substr($name,7,5)) == 'creat' || $second == 'updat' || $second == 'reate' || $second == 'pdate'))
-		{
-			$temporal_save = str_replace(array('create', 'update'), 'save', $name);
+		if (
+			($first === 'after_' || $first === 'before')
+			&& (
+				(
+					($second = substr($name,7,5)) === 'creat'
+					|| $second === 'updat'
+					|| $second === 'reate'
+					|| $second === 'pdate'
+				)
+			)
+		) {
+			$temporal_save = str_replace(['create', 'update'], 'save', $name);
 
-			if (!isset($this->registry[$temporal_save]))
-				$this->registry[$temporal_save] = array();
+			if (!isset($this->registry[$temporal_save])) {
+                $this->registry[$temporal_save] = [];
+            }
 
-			$registry = array_merge($this->registry[$temporal_save], $registry ? $registry : array());
+			$registry = array_merge($this->registry[$temporal_save], $registry ?: []);
 		}
 
 		if ($registry)
@@ -186,8 +196,9 @@ class CallBack
 			{
 				$ret = ($method instanceof Closure ? $method($model) : $model->$method());
 
-				if (false === $ret && $first === 'before')
-					return false;
+				if (false === $ret && $first === 'before') {
+                    return false;
+                }
 			}
 		}
 		return true;
@@ -207,20 +218,23 @@ class CallBack
 	 * @return void
 	 * @throws ActiveRecordException if invalid callback type or callback method was not found
 	 */
-	public function register($name, $closure_or_method_name=null, $options=array())
+	public function register($name, $closure_or_method_name=null, $options=[])
 	{
-		$options = array_merge(array('prepend' => false), $options);
+		$options = array_merge(['prepend' => false], $options);
 
-		if (!$closure_or_method_name)
-			$closure_or_method_name = $name;
+		if (!$closure_or_method_name) {
+            $closure_or_method_name = $name;
+        }
 
-		if (!in_array($name,self::$VALID_CALLBACKS))
-			throw new ActiveRecordException("Invalid callback: $name");
+		if (!in_array($name,self::$VALID_CALLBACKS)) {
+            throw new ActiveRecordException("Invalid callback: $name");
+        }
 
 		if (!($closure_or_method_name instanceof Closure))
 		{
-			if (!isset($this->publicMethods))
-				$this->publicMethods = get_class_methods($this->klass->getName());
+			if ($this->publicMethods === null) {
+                $this->publicMethods = get_class_methods($this->klass->getName());
+            }
 
 			if (!in_array($closure_or_method_name, $this->publicMethods))
 			{
@@ -239,12 +253,14 @@ class CallBack
 			}
 		}
 
-		if (!isset($this->registry[$name]))
-			$this->registry[$name] = array();
+		if (!isset($this->registry[$name])) {
+            $this->registry[$name] = [];
+        }
 
-		if ($options['prepend'])
-			array_unshift($this->registry[$name], $closure_or_method_name);
-		else
-			$this->registry[$name][] = $closure_or_method_name;
+		if ($options['prepend']) {
+            array_unshift($this->registry[$name], $closure_or_method_name);
+        } else {
+            $this->registry[$name][] = $closure_or_method_name;
+        }
 	}
 }

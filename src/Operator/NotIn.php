@@ -6,7 +6,8 @@ use function sprintf;
 
 class NotIn extends In
 {
-    public function __toString()
+    #[\Override]
+    public function __toString(): string
     {
         return sprintf('%s NOT IN(?)', $this->columnName);
     }

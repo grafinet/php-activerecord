@@ -8,6 +8,7 @@
 vendor/*
 composer.lock
 phpunit.xml
-.idea/php-test-framework.xml
+.idea/
 .phpunit.result.cache
 .phpunit.cache/
+.php-cs-fixer.cache

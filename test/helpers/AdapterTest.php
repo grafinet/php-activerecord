@@ -5,11 +5,13 @@ class AdapterTest extends DatabaseTest
 {
 	const InvalidDb = '__1337__invalid_db__';
 
-	public function set_up($connection_name=null)
+	#[\Override]
+    public function set_up($connection_name=null)
 	{
 		if (($connection_name && !in_array($connection_name, PDO::getAvailableDrivers())) ||
-			ActiveRecord\Config::instance()->get_connection($connection_name) == 'skip')
-			$this->mark_test_skipped($connection_name . ' drivers are not present');
+			ActiveRecord\Config::instance()->get_connection($connection_name) == 'skip') {
+            $this->mark_test_skipped($connection_name . ' drivers are not present');
+        }
 
 		parent::set_up($connection_name);
 	}
@@ -32,7 +34,7 @@ class AdapterTest extends DatabaseTest
 
 	public function test_null_connection_string_uses_default_connection()
 	{
-		$this->assert_not_null(ActiveRecord\Connection::instance(null));
+		$this->assert_not_null(ActiveRecord\Connection::instance());
 		$this->assert_not_null(ActiveRecord\Connection::instance(''));
 		$this->assert_not_null(ActiveRecord\Connection::instance());
 	}
@@ -46,8 +48,9 @@ class AdapterTest extends DatabaseTest
 	public function test_no_host_connection()
 	{
 		$this->expectException(\ActiveRecord\DatabaseException::class);
-		if (!$GLOBALS['slow_tests'])
-			throw new ActiveRecord\DatabaseException("");
+		if (!$GLOBALS['slow_tests']) {
+            throw new ActiveRecord\DatabaseException("");
+        }
 
 		ActiveRecord\Connection::instance("{$this->conn->protocol}://user:pass");
 	}
@@ -55,8 +58,9 @@ class AdapterTest extends DatabaseTest
 	public function test_connection_failed_invalid_host()
 	{
 		$this->expectException(\ActiveRecord\DatabaseException::class);
-		if (!$GLOBALS['slow_tests'])
-			throw new ActiveRecord\DatabaseException("");
+		if (!$GLOBALS['slow_tests']) {
+            throw new ActiveRecord\DatabaseException("");
+        }
 
 		ActiveRecord\Connection::instance("{$this->conn->protocol}://user:pass/1.1.1.1/db");
 	}
@@ -77,7 +81,7 @@ class AdapterTest extends DatabaseTest
 	{
 		$config = ActiveRecord\Config::instance();
 		$name = $config->get_default_connection();
-		$url = parse_url($config->get_connection($name));
+		$url = parse_url((string) $config->get_connection($name));
 		$conn = $this->conn;
 		$port = $conn::$DEFAULT_PORT;
 
@@ -87,8 +91,9 @@ class AdapterTest extends DatabaseTest
 		}
 		$connection_string = "{$connection_string}@{$url['host']}:$port{$url['path']}";
 
-		if ($this->conn->protocol == 'sqlite')
-			$this->markTestSkipped('sqlite does not use port');
+		if ($this->conn->protocol == 'sqlite') {
+            $this->markTestSkipped('sqlite does not use port');
+        }
 
 		$this->assertInstanceOf(
 			\ActiveRecord\Connection::class,
@@ -158,7 +163,7 @@ class AdapterTest extends DatabaseTest
 	public function test_columns_type()
 	{
 		$author_columns = $this->conn->columns('authors');
-		$this->assert_equals('varchar',substr($author_columns['name']->raw_type,0,7));
+		$this->assert_equals('varchar',substr((string) $author_columns['name']->raw_type,0,7));
 		$this->assert_equals(Column::STRING,$author_columns['name']->type);
 		$this->assert_equals(25,$author_columns['name']->length);
 	}
@@ -199,7 +204,7 @@ class AdapterTest extends DatabaseTest
 	{
 		$sth = $this->conn->query('SELECT * FROM authors WHERE author_id IN(1,2,3)');
 		$i = 0;
-		$ids = array();
+		$ids = [];
 
 		while (($row = $sth->fetch()))
 		{
@@ -208,12 +213,12 @@ class AdapterTest extends DatabaseTest
 		}
 
 		$this->assert_equals(3,$i);
-		$this->assert_equals(array(1,2,3),$ids);
+		$this->assert_equals([1,2,3],$ids);
 	}
 
 	public function test_query_with_params()
 	{
-		$x=array('Bill Clinton','Tito');
+		$x=['Bill Clinton','Tito'];
 		$sth = $this->conn->query('SELECT * FROM authors WHERE name IN(?,?) ORDER BY name DESC',$x);
 		$row = $sth->fetch();
 		$this->assert_equals('Tito',$row['name']);
@@ -239,7 +244,7 @@ class AdapterTest extends DatabaseTest
 
 	public function test_insert_id_with_params()
 	{
-		$x = array('name');
+		$x = ['name'];
 		$this->conn->query('INSERT INTO authors(name) VALUES(?)',$x);
 		$this->assert_true($this->conn->insert_id() > 0);
 	}
@@ -259,10 +264,11 @@ class AdapterTest extends DatabaseTest
 	public function test_columnsx()
 	{
 		$columns = $this->conn->columns('authors');
-		$names = array('author_id','parent_author_id','name','updated_at','created_at','some_Date','some_time','some_text','encrypted_password','mixedCaseField');
+		$names = ['author_id','parent_author_id','name','updated_at','created_at','some_Date','some_time','some_text','encrypted_password','mixedCaseField'];
 
-		if ($this->conn instanceof ActiveRecord\OciAdapter)
-			$names = array_filter(array_map('strtolower',$names),function($s) { return $s !== 'some_time'; });
+		if ($this->conn instanceof ActiveRecord\OciAdapter) {
+            $names = array_filter(array_map(strtolower(...),$names),fn($s) => $s !== 'some_time');
+        }
 
 		foreach ($names as $field) {
 			$this->assertTrue(array_key_exists($field, $columns), "Missing column: $field");
@@ -278,7 +284,7 @@ class AdapterTest extends DatabaseTest
 		$this->assert_equals(false,$columns['parent_author_id']->pk);
 		$this->assert_true($columns['parent_author_id']->nullable);
 
-		$this->assert_equals('varchar',substr($columns['name']->raw_type,0,7));
+		$this->assert_equals('varchar',substr((string) $columns['name']->raw_type,0,7));
 		$this->assert_equals(Column::STRING,$columns['name']->type);
 		$this->assert_equals(25,$columns['name']->length);
 	}
@@ -292,35 +298,35 @@ class AdapterTest extends DatabaseTest
 
 	private function limit($offset, $limit)
 	{
-		$ret = array();
+		$ret = [];
 		$sql = 'SELECT * FROM authors ORDER BY name ASC';
-		$this->conn->query_and_fetch($this->conn->limit($sql,$offset,$limit),function($row) use (&$ret) { $ret[] = $row; });
+		$this->conn->query_and_fetch($this->conn->limit($sql,$offset,$limit),function($row) use (&$ret): void { $ret[] = $row; });
 		return ActiveRecord\collect($ret,'author_id');
 	}
 
 	public function test_limit()
 	{
-		$this->assert_equals(array(2,1),$this->limit(1,2));
+		$this->assert_equals([2,1],$this->limit(1,2));
 	}
 
 	public function test_limit_to_first_record()
 	{
-		$this->assert_equals(array(3),$this->limit(0,1));
+		$this->assert_equals([3],$this->limit(0,1));
 	}
 
 	public function test_limit_to_last_record()
 	{
-		$this->assert_equals(array(1),$this->limit(2,1));
+		$this->assert_equals([1],$this->limit(2,1));
 	}
 
 	public function test_limit_with_null_offset()
 	{
-		$this->assert_equals(array(3),$this->limit(null,1));
+		$this->assert_equals([3],$this->limit(null,1));
 	}
 
 	public function test_limit_with_nulls()
 	{
-		$this->assert_equals(array(),$this->limit(null,null));
+		$this->assert_equals([],$this->limit(null,null));
 	}
 
 	public function test_fetch_no_results()
@@ -394,7 +400,7 @@ class AdapterTest extends DatabaseTest
 	{
 		$c = $this->conn;
 		$q = $c::$QUOTE_CHARACTER;
-		$qn = function($s) use ($c) { return $c->quote_name($s); };
+		$qn = $c->quote_name(...);
 
 		$this->assert_equals("{$q}string", $qn("{$q}string"));
 		$this->assert_equals("string{$q}", $qn("string{$q}"));

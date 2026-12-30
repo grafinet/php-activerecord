@@ -33,47 +33,50 @@ $GLOBALS['slow_tests'] = false;
 $GLOBALS['show_warnings'] = false;
 
 
-if (getenv('LOG') !== 'false')
-	DatabaseTest::$log = true;
+if (getenv('LOG') !== 'false') {
+    DatabaseTest::$log = true;
+}
 
-ActiveRecord\Config::initialize(function($cfg)
+ActiveRecord\Config::initialize(function($cfg): void
 {
 	$cfg->set_model_directory(realpath(__DIR__ . '/../models'));
-	$cfg->set_connections(array(
+	$cfg->set_connections([
 		'mysql'  => getenv('PHPAR_MYSQL')  ?: 'mysql://test:test@127.0.0.1/test',
 		'pgsql'  => getenv('PHPAR_PGSQL')  ?: 'pgsql://test:test@127.0.0.1/test',
 		'oci'    => getenv('PHPAR_OCI')    ?: 'oci://test:test@127.0.0.1/dev',
-		'sqlite' => getenv('PHPAR_SQLITE') ?: 'sqlite://test.db'));
+		'sqlite' => getenv('PHPAR_SQLITE') ?: 'sqlite://test.db']);
 
 	$cfg->set_default_connection('mysql');
+    $counter = count($GLOBALS['argv']);
 
-	for ($i=0; $i<count($GLOBALS['argv']); ++$i)
+	for ($i=0; $i<$counter; ++$i)
 	{
-		if ($GLOBALS['argv'][$i] == '--adapter')
-			$cfg->set_default_connection($GLOBALS['argv'][$i+1]);
-		elseif ($GLOBALS['argv'][$i] == '--slow-tests')
-			$GLOBALS['slow_tests'] = true;
+		if ($GLOBALS['argv'][$i] == '--adapter') {
+            $cfg->set_default_connection($GLOBALS['argv'][$i+1]);
+        } elseif ($GLOBALS['argv'][$i] == '--slow-tests') {
+            $GLOBALS['slow_tests'] = true;
+        }
 	}
 
 	if (false) // PEAR Log installed
 	{
-		$logger = new Log_file(dirname(__FILE__) . '/../log/query.log','ident',array('mode' => 0664, 'timeFormat' =>  '%Y-%m-%d %H:%M:%S'));
+		$logger = new Log_file(__DIR__ . '/../log/query.log','ident',['mode' => 0664, 'timeFormat' =>  '%Y-%m-%d %H:%M:%S']);
 
 		$cfg->set_logging(true);
 		$cfg->set_logger($logger);
 	}
 	else
 	{
-		if ($GLOBALS['show_warnings'] && !isset($GLOBALS['show_warnings_done']))
-			echo "(Logging SQL queries disabled, PEAR::Log not found.)\n";
+		if ($GLOBALS['show_warnings'] && !isset($GLOBALS['show_warnings_done'])) {
+            echo "(Logging SQL queries disabled, PEAR::Log not found.)\n";
+        }
 
 		DatabaseTest::$log = false;
 	}
 
-	if ($GLOBALS['show_warnings']  && !isset($GLOBALS['show_warnings_done']))
+	if ($GLOBALS['show_warnings'] && !isset($GLOBALS['show_warnings_done']) && !extension_loaded('memcache'))
 	{
-		if (!extension_loaded('memcache'))
-			echo "(Cache Tests will be skipped, Memcache not found.)\n";
+		echo "(Cache Tests will be skipped, Memcache not found.)\n";
 	}
 
 	date_default_timezone_set('UTC');

@@ -10,8 +10,8 @@ use Closure;
  */
 class Cache
 {
-	static $adapter = null;
-	static $options = array();
+	static $adapter;
+	static $options = [];
 
 	/**
 	 * Initializes the cache.
@@ -37,26 +37,28 @@ class Cache
 	 * @param string $url URL to your cache server
 	 * @param array $options Specify additional options
 	 */
-	public static function initialize($url, $options=array())
+	public static function initialize($url, $options=[])
 	{
 		if ($url)
 		{
 			$url = parse_url($url);
-			$file = ucwords(Inflector::instance()->camelize($url['scheme']));
+			$file = ucwords((string) Inflector::instance()->camelize($url['scheme']));
 			$class = "ActiveRecord\\$file";
 			require_once __DIR__ . "/cache/$file.php";
 			static::$adapter = new $class($url);
 		}
-		else
-			static::$adapter = null;
+		else {
+            static::$adapter = null;
+        }
 
-		static::$options = array_merge(array('expire' => 30, 'namespace' => ''),$options);
+		static::$options = array_merge(['expire' => 30, 'namespace' => ''],$options);
 	}
 
 	public static function flush()
 	{
-		if (static::$adapter)
-			static::$adapter->flush();
+		if (static::$adapter) {
+            static::$adapter->flush();
+        }
 	}
 
 	/**
@@ -69,47 +71,51 @@ class Cache
 	 */
 	public static function get($key, $closure, $expire=null)
 	{
-		if (!static::$adapter)
-			return $closure();
+		if (!static::$adapter) {
+            return $closure();
+        }
 
 		if (is_null($expire))
 		{
 			$expire = static::$options['expire'];
 		}
 
-		$key = static::get_namespace() . $key;
+		$key = self::get_namespace() . $key;
 
-		if (!($value = static::$adapter->read($key)))
-			static::$adapter->write($key, ($value = $closure()), $expire);
+		if (!($value = static::$adapter->read($key))) {
+            static::$adapter->write($key, ($value = $closure()), $expire);
+        }
 
 		return $value;
 	}
 
 	public static function set($key, $var, $expire=null)
 	{
-		if (!static::$adapter)
-			return;
+		if (!static::$adapter) {
+            return;
+        }
 
 		if (is_null($expire))
 		{
 			$expire = static::$options['expire'];
 		}
 
-		$key = static::get_namespace() . $key;
+		$key = self::get_namespace() . $key;
 		return static::$adapter->write($key, $var, $expire);
 	}
 
 	public static function delete($key)
 	{
-		if (!static::$adapter)
-			return;
+		if (!static::$adapter) {
+            return;
+        }
 
-		$key = static::get_namespace() . $key;
+		$key = self::get_namespace() . $key;
 		return static::$adapter->delete($key);
 	}
 
 	private static function get_namespace()
 	{
-		return (isset(static::$options['namespace']) && strlen(static::$options['namespace']) > 0) ? (static::$options['namespace'] . "::") : "";
+		return (isset(static::$options['namespace']) && (string) static::$options['namespace'] !== '') ? (static::$options['namespace'] . "::") : "";
 	}
 }

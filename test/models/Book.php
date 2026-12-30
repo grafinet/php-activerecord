@@ -1,8 +1,8 @@
 <?php
 class Book extends ActiveRecord\Model
 {
-	static $belongs_to = array('author');
-	static $has_one = array();
+	static $belongs_to = ['author'];
+	static $has_one = [];
 	static $use_custom_get_name_getter = false;
 
 	public function upper_name()
@@ -17,10 +17,11 @@ class Book extends ActiveRecord\Model
 
 	public function get_name()
 	{
-		if (self::$use_custom_get_name_getter)
-			return strtoupper($this->read_attribute('name'));
-		else
-			return $this->read_attribute('name');
+		if (self::$use_custom_get_name_getter) {
+            return strtoupper((string) $this->read_attribute('name'));
+        } else {
+            return $this->read_attribute('name');
+        }
 	}
 
 	public function get_upper_name()

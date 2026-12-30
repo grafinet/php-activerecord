@@ -19,7 +19,7 @@ class Between implements Operator
         return new static($columnName, $valueMin, $valueMax);
     }
 
-    public function __toString()
+    public function __toString(): string
     {
         return sprintf('%s BETWEEN ? AND ?', $this->columnName);
     }

@@ -40,10 +40,9 @@ use XmlWriter;
  * @package ActiveRecord
  * @link http://www.phpactiverecord.org/guides/utilities#topic-serialization
  */
-abstract class Serialization
+abstract class Serialization implements \Stringable
 {
 	protected $model;
-	protected $options;
 	protected $attributes;
 
 	/**
@@ -93,10 +92,9 @@ abstract class Serialization
 	 * @param array &$options Options for serialization
 	 * @return Serialization
 	 */
-	public function __construct(Model $model, &$options)
+	public function __construct(Model $model, protected $options)
 	{
 		$this->model = $model;
-		$this->options = $options;
 		$this->attributes = $model->attributes();
 		$this->parse_options();
 	}
@@ -138,8 +136,9 @@ abstract class Serialization
 
 			foreach ($this->options['methods'] as $method)
 			{
-				if (method_exists($this->model, $method))
-					$this->attributes[$method] = $this->model->$method();
+				if (method_exists($this->model, $method)) {
+                    $this->attributes[$method] = $this->model->$method();
+                }
 			}
 		}
 	}
@@ -149,8 +148,9 @@ abstract class Serialization
 		if (isset($this->options['only_method']))
 		{
 			$method = $this->options['only_method'];
-			if (method_exists($this->model, $method))
-				$this->attributes = $this->model->$method();
+			if (method_exists($this->model, $method)) {
+                $this->attributes = $this->model->$method();
+            }
 		}
 	}
 
@@ -160,14 +160,14 @@ abstract class Serialization
 		{
 			$this->options_to_a('include');
 
-			$serializer_class = get_class($this);
+			$serializer_class = static::class;
 
 			foreach ($this->options['include'] as $association => $options)
 			{
 				if (!is_array($options))
 				{
 					$association = $options;
-					$options = array();
+					$options = [];
 				}
 
 				try {
@@ -184,22 +184,23 @@ abstract class Serialization
 					}
 					else
 					{
-						$includes = array();
+						$includes = [];
 
 						foreach ($assoc as $a)
 						{
 							$serialized = new $serializer_class($a, $options);
 
-							if ($this->includes_with_class_name_element)
-								$includes[strtolower(get_class($a))][] = $serialized->to_a();
-							else
-								$includes[] = $serialized->to_a();
+							if ($this->includes_with_class_name_element) {
+                                $includes[strtolower($a::class)][] = $serialized->to_a();
+                            } else {
+                                $includes[] = $serialized->to_a();
+                            }
 						}
 
 						$this->attributes[$association] = $includes;
 					}
 
-				} catch (UndefinedPropertyException $e) {
+				} catch (UndefinedPropertyException) {
 					;//move along
 				}
 			}
@@ -208,8 +209,9 @@ abstract class Serialization
 
 	final protected function options_to_a($key)
 	{
-		if (!is_array($this->options[$key]))
-			$this->options[$key] = array($this->options[$key]);
+		if (!is_array($this->options[$key])) {
+            $this->options[$key] = [$this->options[$key]];
+        }
 	}
 
 	/**
@@ -221,18 +223,18 @@ abstract class Serialization
 		$date_class = Config::instance()->get_date_class();
 		foreach ($this->attributes as &$value)
 		{
-			if ($value instanceof $date_class)
-				$value = $value->format(self::$DATETIME_FORMAT);
+			if ($value instanceof $date_class) {
+                $value = $value->format(self::$DATETIME_FORMAT);
+            }
 		}
 		return $this->attributes;
 	}
 
 	/**
-	 * Returns the serialized object as a string.
-	 * @see to_s
-	 * @return string
-	 */
-	final public function __toString()
+     * Returns the serialized object as a string.
+     * @see to_s
+     */
+    final public function __toString(): string
 	{
 		return $this->to_s();
 	}
@@ -255,7 +257,7 @@ class ArraySerializer extends Serialization
 
 	public function to_s()
 	{
-		return self::$include_root ? array(strtolower(get_class($this->model)) => $this->to_a()) : $this->to_a();
+		return self::$include_root ? [strtolower($this->model::class) => $this->to_a()] : $this->to_a();
 	}
 }
 
@@ -268,7 +270,8 @@ class JsonSerializer extends ArraySerializer
 {
 	public static $include_root = false;
 
-	public function to_s()
+	#[\Override]
+    public function to_s()
 	{
 		parent::$include_root = self::$include_root;
 		return json_encode(parent::to_s());
@@ -306,8 +309,9 @@ class XmlSerializer extends Serialization
 		$this->writer->endDocument();
 		$xml = $this->writer->outputMemory(true);
 
-		if (@$this->options['skip_instruct'] == true)
-			$xml = preg_replace('/<\?xml version.*?\?>/','',$xml);
+		if (@$this->options['skip_instruct'] == true) {
+            $xml = preg_replace('/<\?xml version.*?\?>/','',$xml);
+        }
 
 		return $xml;
 	}
@@ -316,8 +320,9 @@ class XmlSerializer extends Serialization
 	{
 		foreach ($data as $attr => $value)
 		{
-			if ($tag != null)
-				$attr = $tag;
+			if ($tag != null) {
+                $attr = $tag;
+            }
 
 			if (is_array($value) || is_object($value))
 			{
@@ -327,8 +332,9 @@ class XmlSerializer extends Serialization
 					$this->write($value);
 					$this->writer->endElement();
 				}
-				else
-					$this->write($value, $attr);
+				else {
+                    $this->write($value, $attr);
+                }
 
 				continue;
 			}
@@ -350,7 +356,9 @@ class CsvSerializer extends Serialization
 
   public function to_s()
   {
-    if (@$this->options['only_header'] == true) return $this->header();
+    if (@$this->options['only_header'] == true) {
+        return $this->header();
+    }
     return $this->row();
   }
 
@@ -367,7 +375,7 @@ class CsvSerializer extends Serialization
   private function to_csv($arr)
   {
     $outstream = fopen('php://temp', 'w');
-    fputcsv($outstream, $arr, self::$delimiter, self::$enclosure);
+    fputcsv($outstream, $arr, self::$delimiter, self::$enclosure, escape: '\\');
     rewind($outstream);
     $buffer = trim(stream_get_contents($outstream));
     fclose($outstream);

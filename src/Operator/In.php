@@ -11,7 +11,7 @@ class In implements Operator
         private readonly array $values
     )
     {
-        if (empty($this->values)) {
+        if ($this->values === []) {
             throw new \RuntimeException("Parameter \$value cannot be empty array for " . static::class);
         }
     }
@@ -21,14 +21,14 @@ class In implements Operator
         return new static($columnName, $values);
     }
 
-    public function __toString()
+    public function __toString(): string
     {
         return sprintf('%s IN(?)', $this->columnName);
     }
 
     public function hasValue(): bool
     {
-        return !empty($this->values);
+        return $this->values !== [];
     }
 
     public function getValue(): mixed

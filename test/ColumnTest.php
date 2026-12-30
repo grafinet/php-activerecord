@@ -28,10 +28,11 @@ class ColumnTest extends SnakeCase_PHPUnit_Framework_TestCase
 		$this->column->type = $type;
 		$value = $this->column->cast($original_value,$this->conn);
 
-		if ($original_value != null && ($type == Column::DATETIME || $type == Column::DATE))
-			$this->assert_true($value instanceof DateTime);
-		else
-			$this->assert_same($casted_value,$value);
+		if ($original_value != null && ($type == Column::DATETIME || $type == Column::DATE)) {
+            $this->assert_true($value instanceof DateTime);
+        } else {
+            $this->assert_same($casted_value,$value);
+        }
 	}
 
 	public function test_map_raw_type_dates()
@@ -91,11 +92,11 @@ class ColumnTest extends SnakeCase_PHPUnit_Framework_TestCase
 		$this->assert_cast(Column::INTEGER,'18446744073709551615','18446744073709551615');
 
 		// 32 bit
-		if (PHP_INT_SIZE === 4)
-			$this->assert_cast(Column::INTEGER,'2147483648',(((float) PHP_INT_MAX) + 1));
-		// 64 bit
-		elseif (PHP_INT_SIZE === 8)
-			$this->assert_cast(Column::INTEGER,'9223372036854775808',(((float) PHP_INT_MAX) + 1));
+		if (PHP_INT_SIZE === 4) {
+            $this->assert_cast(Column::INTEGER,'2147483648',(((float) PHP_INT_MAX) + 1));
+        } elseif (PHP_INT_SIZE === 8) {
+            $this->assert_cast(Column::INTEGER,'9223372036854775808',(((float) PHP_INT_MAX) + 1));
+        }
 
 		$this->assert_cast(Column::INTEGER, 0, '');
 		$this->assert_cast(Column::INTEGER, 0, '1e-1');
@@ -106,12 +107,12 @@ class ColumnTest extends SnakeCase_PHPUnit_Framework_TestCase
 
 	public function test_cast_leave_null_alone()
 	{
-		$types = array(
+		$types = [
 			Column::STRING,
 			Column::INTEGER,
 			Column::DECIMAL,
 			Column::DATETIME,
-			Column::DATE);
+			Column::DATE];
 
 		foreach ($types as $type) {
 			$this->assert_cast($type,null,null);

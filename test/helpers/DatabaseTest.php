@@ -20,13 +20,14 @@ class DatabaseTest extends SnakeCase_PHPUnit_Framework_TestCase
 
 		$this->original_date_class = $config->get_date_class();
 
-		if ($connection_name)
-			$config->set_default_connection($connection_name);
+		if ($connection_name) {
+            $config->set_default_connection($connection_name);
+        }
 
 		if ($connection_name == 'sqlite' || $config->get_default_connection() == 'sqlite')
 		{
 			// need to create the db. the adapter specifically does not create it for us.
-			static::$db = substr(ActiveRecord\Config::instance()->get_connection('sqlite'),9);
+			static::$db = substr((string) ActiveRecord\Config::instance()->get_connection('sqlite'),9);
 			new SQLite3(static::$db);
 		}
 
@@ -42,15 +43,17 @@ class DatabaseTest extends SnakeCase_PHPUnit_Framework_TestCase
 		$loader = new DatabaseLoader($this->conn);
 		$loader->reset_table_data();
 
-		if (self::$log)
-			$GLOBALS['ACTIVERECORD_LOG'] = true;
+		if (self::$log) {
+            $GLOBALS['ACTIVERECORD_LOG'] = true;
+        }
 	}
 
 	public function tear_down()
 	{
 		ActiveRecord\Config::instance()->set_date_class($this->original_date_class);
-		if ($this->original_default_connection)
-			ActiveRecord\Config::instance()->set_default_connection($this->original_default_connection);
+		if ($this->original_default_connection) {
+            ActiveRecord\Config::instance()->set_default_connection($this->original_default_connection);
+        }
 	}
 
 	public function assert_exception_message_contains($contains, $closure)
@@ -74,15 +77,15 @@ class DatabaseTest extends SnakeCase_PHPUnit_Framework_TestCase
 	 */
 	public function assert_sql_has($needle, $haystack)
 	{
-		$needle = str_replace(array('"','`'),'',$needle);
-		$haystack = str_replace(array('"','`'),'',$haystack);
+		$needle = str_replace(['"','`'],'',$needle);
+		$haystack = str_replace(['"','`'],'',$haystack);
 		return $this->assertStringContainsString($needle, $haystack);
 	}
 
 	public function assert_sql_doesnt_has($needle, $haystack)
 	{
-		$needle = str_replace(array('"','`'),'',$needle);
-		$haystack = str_replace(array('"','`'),'',$haystack);
+		$needle = str_replace(['"','`'],'',$needle);
+		$haystack = str_replace(['"','`'],'',$haystack);
 		return $this->assertStringNotContainsString($needle, $haystack);
 	}
 }

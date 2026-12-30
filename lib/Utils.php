@@ -38,11 +38,12 @@ use \Closure;
 
 function classify($class_name, $singularize=false)
 {
-	if ($singularize)
-    $class_name = Utils::singularize($class_name);
+	if ($singularize) {
+        $class_name = Utils::singularize($class_name);
+    }
 
 	$class_name = Inflector::instance()->camelize($class_name);
-	return ucfirst($class_name);
+	return ucfirst((string) $class_name);
 }
 
 // http://snippets.dzone.com/posts/show/4660
@@ -52,10 +53,11 @@ function array_flatten(array $array)
 
 	while ($i < count($array))
 	{
-		if (is_array($array[$i]))
-			array_splice($array,$i,1,$array[$i]);
-		else
-			++$i;
+		if (is_array($array[$i])) {
+            array_splice($array,$i,1,$array[$i]);
+        } else {
+            ++$i;
+        }
 	}
 	return $array;
 }
@@ -65,11 +67,12 @@ function array_flatten(array $array)
  */
 function is_hash(&$array)
 {
-	if (!is_array($array))
-		return false;
+	if (!is_array($array)) {
+        return false;
+    }
 
 	$keys = array_keys($array);
-	return @is_string($keys[0]) ? true : false;
+	return @is_string($keys[0]);
 }
 
 /**
@@ -81,12 +84,13 @@ function is_hash(&$array)
  */
 function denamespace($class_name)
 {
-	if (is_object($class_name))
-		$class_name = get_class($class_name);
+	if (is_object($class_name)) {
+        $class_name = $class_name::class;
+    }
 
 	if (has_namespace($class_name))
 	{
-		$parts = explode('\\', $class_name);
+		$parts = explode('\\', (string) $class_name);
 		return end($parts);
 	}
 	return $class_name;
@@ -94,23 +98,20 @@ function denamespace($class_name)
 
 function get_namespaces($class_name)
 {
-	if (has_namespace($class_name))
-		return explode('\\', $class_name);
+	if (has_namespace($class_name)) {
+        return explode('\\', (string) $class_name);
+    }
 	return null;
 }
 
 function has_namespace($class_name)
 {
-	if (strpos($class_name, '\\') !== false)
-		return true;
-	return false;
+    return str_contains((string) $class_name, '\\');
 }
 
 function has_absolute_namespace($class_name)
 {
-	if (strpos($class_name, '\\') === 0)
-		return true;
-	return false;
+    return str_starts_with((string) $class_name, '\\');
 }
 
 /**
@@ -121,24 +122,20 @@ function has_absolute_namespace($class_name)
  */
 function all($needle, array $haystack)
 {
-	foreach ($haystack as $value)
-	{
-		if ($value !== $needle)
-			return false;
-	}
-	return true;
+    return array_all($haystack, fn($value) => $value === $needle);
 }
 
 function collect(&$enumerable, $name_or_closure)
 {
-	$ret = array();
+	$ret = [];
 
 	foreach ($enumerable as $value)
 	{
-		if (is_string($name_or_closure))
-			$ret[] = is_array($value) ? $value[$name_or_closure] : $value->$name_or_closure;
-		elseif ($name_or_closure instanceof Closure)
-			$ret[] = $name_or_closure($value);
+		if (is_string($name_or_closure)) {
+            $ret[] = is_array($value) ? $value[$name_or_closure] : $value->$name_or_closure;
+        } elseif ($name_or_closure instanceof Closure) {
+            $ret[] = $name_or_closure($value);
+        }
 	}
 	return $ret;
 }
@@ -146,16 +143,17 @@ function collect(&$enumerable, $name_or_closure)
 /**
  * Wrap string definitions (if any) into arrays.
  */
-function wrap_strings_in_arrays(&$strings)
+function wrap_strings_in_arrays(&$strings): array
 {
-	if (!is_array($strings))
-		$strings = array(array($strings));
-	else 
+	if (!is_array($strings)) {
+        $strings = [[$strings]];
+    } else
 	{
 		foreach ($strings as &$str)
 		{
-			if (!is_array($str))
-				$str = array($str);
+			if (!is_array($str)) {
+                $str = [$str];
+            }
 		}
 	}
 	return $strings;
@@ -170,23 +168,24 @@ class Utils
 {
 	public static function extract_options($options)
 	{
-		return is_array(end($options)) ? end($options) : array();
+		return is_array(end($options)) ? end($options) : [];
 	}
 
-	public static function add_condition(&$conditions=array(), $condition = [], $conjuction='AND')
+	public static function add_condition(&$conditions=[], $condition = [], $conjuction='AND')
 	{
 		if (is_array($condition))
 		{
-			if (empty($conditions))
-				$conditions = array_flatten($condition);
-			else
+			if (empty($conditions)) {
+                $conditions = array_flatten($condition);
+            } else
 			{
 				$conditions[0] .= " $conjuction " . array_shift($condition);
 				$conditions[] = array_flatten($condition);
 			}
 		}
-		elseif (is_string($condition))
-			$conditions[0] .= " $conjuction $condition";
+		elseif (is_string($condition)) {
+            $conditions[0] .= " $conjuction $condition";
+        }
 
 		return $conditions;
 	}
@@ -206,24 +205,16 @@ class Utils
 	}
 
 	public static function is_a($type, $var)
-	{
-		switch($type)
-		{
-			case 'range':
-				if (is_array($var) && (int)$var[0] < (int)$var[1])
-					return true;
-
-		}
-
-		return false;
-	}
+    {
+        return $type === 'range' && (is_array($var) && (int)$var[0] < (int)$var[1]);
+    }
 
 	public static function is_blank($var)
 	{
-		return 0 === strlen((string)$var);
+		return (string)$var === '';
 	}
 
-	private static $plural = array(
+	private static $plural = [
         '/(quiz)$/i'               => "$1zes",
         '/^(ox)$/i'                => "$1en",
         '/([m|l])ouse$/i'          => "$1ice",
@@ -243,9 +234,9 @@ class Utils
         '/(us)$/i'                 => "$1es",
         '/s$/i'                    => "s",
         '/$/'                      => "s"
-    );
+    ];
 
-    private static $singular = array(
+    private static $singular = [
         '/(quiz)zes$/i'             => "$1",
         '/(matr)ices$/i'            => "$1ix",
         '/(vert|ind)ices$/i'        => "$1ex",
@@ -275,9 +266,9 @@ class Utils
         '/(us)es$/i'                => "$1",
         '/(us|ss)$/i'               => "$1",
         '/s$/i'                     => ""
-    );
+    ];
 
-    private static $irregular = array(
+    private static $irregular = [
         'move'   => 'moves',
         'foot'   => 'feet',
         'goose'  => 'geese',
@@ -286,9 +277,9 @@ class Utils
         'man'    => 'men',
         'tooth'  => 'teeth',
         'person' => 'people'
-    );
+    ];
 
-    private static $uncountable = array(
+    private static $uncountable = [
         'sheep',
         'fish',
         'deer',
@@ -298,28 +289,31 @@ class Utils
         'rice',
         'information',
         'equipment'
-    );
+    ];
 
     public static function pluralize( $string )
     {
         // save some time in the case that singular and plural are the same
-        if ( in_array( strtolower( $string ), self::$uncountable ) )
+        if (in_array( strtolower( (string) $string ), self::$uncountable )) {
             return $string;
+        }
 
         // check for irregular singular forms
         foreach ( self::$irregular as $pattern => $result )
         {
             $pattern = '/' . $pattern . '$/i';
 
-            if ( preg_match( $pattern, $string ) )
-                return preg_replace( $pattern, $result, $string);
+            if (preg_match( $pattern, (string) $string )) {
+                return preg_replace( $pattern, (string) $result, (string) $string);
+            }
         }
 
         // check for matches using regular expressions
         foreach ( self::$plural as $pattern => $result )
         {
-            if ( preg_match( $pattern, $string ) )
-                return preg_replace( $pattern, $result, $string );
+            if (preg_match( $pattern, (string) $string )) {
+                return preg_replace( $pattern, (string) $result, (string) $string );
+            }
         }
 
         return $string;
@@ -328,23 +322,26 @@ class Utils
     public static function singularize( $string )
     {
         // save some time in the case that singular and plural are the same
-        if ( in_array( strtolower( $string ), self::$uncountable ) )
+        if (in_array( strtolower( (string) $string ), self::$uncountable )) {
             return $string;
+        }
 
         // check for irregular plural forms
         foreach ( self::$irregular as $result => $pattern )
         {
             $pattern = '/' . $pattern . '$/i';
 
-            if ( preg_match( $pattern, $string ) )
-                return preg_replace( $pattern, $result, $string);
+            if (preg_match( $pattern, (string) $string )) {
+                return preg_replace( $pattern, (string) $result, (string) $string);
+            }
         }
 
         // check for matches using regular expressions
         foreach ( self::$singular as $pattern => $result )
         {
-            if ( preg_match( $pattern, $string ) )
-                return preg_replace( $pattern, $result, $string );
+            if (preg_match( $pattern, (string) $string )) {
+                return preg_replace( $pattern, (string) $result, (string) $string );
+            }
         }
 
         return $string;
@@ -352,15 +349,16 @@ class Utils
 
     public static function pluralize_if($count, $string)
     {
-        if ($count == 1)
+        if ($count == 1) {
             return $string;
-        else
+        } else {
             return self::pluralize($string);
+        }
     }
 
 	public static function squeeze($char, $string)
 	{
-		return preg_replace("/$char+/",$char,$string);
+		return preg_replace("/$char+/",(string) $char,(string) $string);
 	}
 
     public static function add_irregular($singular, $plural)

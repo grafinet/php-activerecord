@@ -18,7 +18,7 @@ class Eq implements Operator
         return new static($columnName, $value);
     }
 
-    public function __toString()
+    public function __toString(): string
     {
         if ($this->value === null) {
             return sprintf('%s IS NULL', $this->columnName);

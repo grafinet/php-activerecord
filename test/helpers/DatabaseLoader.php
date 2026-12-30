@@ -1,21 +1,18 @@
 <?php
 class DatabaseLoader
 {
-	private $db;
-	static $instances = array();
+	static $instances = [];
 
-	public function __construct($db)
+	public function __construct(private $db)
 	{
-		$this->db = $db;
-
-		if (!isset(static::$instances[$db->protocol]))
-			static::$instances[$db->protocol] = 0;
-
-		if (static::$instances[$db->protocol]++ == 0)
+		if (!isset(static::$instances[$this->db->protocol])) {
+            static::$instances[$this->db->protocol] = 0;
+        }
+        if (static::$instances[$this->db->protocol]++ == 0)
 		{
 			// drop and re-create the tables one time only
 			$this->drop_tables();
-			$this->exec_sql_script($db->protocol);
+			$this->exec_sql_script($this->db->protocol);
 		}
 	}
 
@@ -23,8 +20,9 @@ class DatabaseLoader
 	{
 		foreach ($this->get_fixture_tables() as $table)
 		{
-			if ($this->db->protocol == 'oci' && $table == 'rm-bldg')
-				continue;
+			if ($this->db->protocol == 'oci' && $table == 'rm-bldg') {
+                continue;
+            }
 
 			$this->db->query('DELETE FROM ' . $this->quote_name($table));
 			$this->load_fixture_data($table);
@@ -33,7 +31,7 @@ class DatabaseLoader
 		$after_fixtures = $this->db->protocol.'-after-fixtures';
 		try {
 			$this->exec_sql_script($after_fixtures);
-		} catch (Exception $e) {
+		} catch (Exception) {
 			// pass
 		}
 	}
@@ -46,20 +44,22 @@ class DatabaseLoader
 		{
 			if ($this->db->protocol == 'oci')
 			{
-				$table = strtoupper($table);
+				$table = strtoupper((string) $table);
 
-				if ($table == 'RM-BLDG')
-					continue;
+				if ($table === 'RM-BLDG') {
+                    continue;
+                }
 			}
 
-			if (in_array($table,$tables))
-				$this->db->query('DROP TABLE ' . $this->quote_name($table));
+			if (in_array($table,$tables)) {
+                $this->db->query('DROP TABLE ' . $this->quote_name($table));
+            }
 
 			if ($this->db->protocol == 'oci')
 			{
 				try {
 					$this->db->query("DROP SEQUENCE {$table}_seq");
-				} catch (ActiveRecord\DatabaseException $e) {
+				} catch (ActiveRecord\DatabaseException) {
 					// ignore
 				}
 			}
@@ -68,16 +68,17 @@ class DatabaseLoader
 
 	public function exec_sql_script($file)
 	{
-		foreach (explode(';',$this->get_sql($file)) as $sql)
+		foreach (explode(';',(string) $this->get_sql($file)) as $sql)
 		{
-			if (trim($sql) != '')
-				$this->db->query($sql);
+			if (trim($sql) !== '') {
+                $this->db->query($sql);
+            }
 		}
 	}
 
 	public function get_fixture_tables()
 	{
-		$tables = array();
+		$tables = [];
 
 		foreach (glob(__DIR__ . '/../fixtures/*.csv') as $file)
 		{
@@ -92,8 +93,9 @@ class DatabaseLoader
 	{
 		$file = __DIR__ . "/../sql/$file.sql";
 
-		if (!file_exists($file))
-			throw new Exception("File not found: $file");
+		if (!file_exists($file)) {
+            throw new Exception("File not found: $file");
+        }
 
 		return file_get_contents($file);
 	}
@@ -101,19 +103,19 @@ class DatabaseLoader
 	public function load_fixture_data($table)
 	{
 		$fp = fopen(__DIR__ . "/../fixtures/$table.csv",'r');
-		$fields = fgetcsv($fp);
+		$fields = fgetcsv($fp, escape: '\\');
 
-		if (!empty($fields))
+		if ($fields !== false)
 		{
 			$markers = implode(',',array_fill(0,count($fields),'?'));
 			$table = $this->quote_name($table);
 
 			foreach ($fields as &$name)
-				$name = $this->quote_name(trim($name));
+				$name = $this->quote_name(trim((string) $name));
 
 			$fields = implode(',',$fields);
 
-			while (($values = fgetcsv($fp)))
+			while (($values = fgetcsv($fp, escape: '\\')))
 				$this->db->query("INSERT INTO $table($fields) VALUES($markers)",$values);
 		}
 		fclose($fp);
@@ -121,8 +123,9 @@ class DatabaseLoader
 
 	public function quote_name($name)
 	{
-		if ($this->db->protocol == 'oci')
-			$name = strtoupper($name);
+		if ($this->db->protocol == 'oci') {
+            $name = strtoupper((string) $name);
+        }
 
 		return $this->db->quote_name($name);
 	}

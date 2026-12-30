@@ -19,7 +19,7 @@ class Like implements Operator
         return new static($columnName, $value, $rawValue);
     }
 
-    public function __toString()
+    public function __toString(): string
     {
         return sprintf('%s LIKE ?', $this->columnName);
     }

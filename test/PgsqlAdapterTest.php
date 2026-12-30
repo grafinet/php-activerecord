@@ -3,27 +3,35 @@ use ActiveRecord\Column;
 
 require_once __DIR__ . '/../lib/adapters/PgsqlAdapter.php';
 
+/**
+ * @group pgsql
+ */
 class PgsqlAdapterTest extends AdapterTest
 {
-	public function set_up($connection_name=null)
+	public $connection_name;
+    #[\Override]
+    public function set_up($connection_name=null)
 	{
 		parent::set_up('pgsql');
 	}
 
-	public function test_insert_id()
+	#[\Override]
+    public function test_insert_id()
 	{
 		$this->conn->query("INSERT INTO authors(author_id,name) VALUES(nextval('authors_author_id_seq'),'name')");
 		$this->assert_true($this->conn->insert_id('authors_author_id_seq') > 0);
 	}
 
-	public function test_insert_id_with_params()
+	#[\Override]
+    public function test_insert_id_with_params()
 	{
-		$x = array('name');
+		$x = ['name'];
 		$this->conn->query("INSERT INTO authors(author_id,name) VALUES(nextval('authors_author_id_seq'),?)",$x);
 		$this->assert_true($this->conn->insert_id('authors_author_id_seq') > 0);
 	}
 
-	public function test_insert_id_should_return_explicitly_inserted_id()
+	#[\Override]
+    public function test_insert_id_should_return_explicitly_inserted_id()
 	{
 		$this->conn->query('INSERT INTO authors(author_id,name) VALUES(99,\'name\')');
 		$this->assert_true($this->conn->insert_id('authors_author_id_seq') > 0);

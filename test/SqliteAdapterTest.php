@@ -3,12 +3,14 @@ require_once __DIR__ . '/../lib/adapters/SqliteAdapter.php';
 
 class SqliteAdapterTest extends AdapterTest
 {
-	public function set_up($connection_name=null)
+	#[\Override]
+    public function set_up($connection_name=null)
 	{
 		parent::set_up('sqlite');
 	}
 
-	public function tearDown(): void
+	#[\Override]
+    public function tearDown(): void
 	{
 		parent::tearDown();
 
@@ -30,7 +32,7 @@ class SqliteAdapterTest extends AdapterTest
 			ActiveRecord\Connection::instance("sqlite://" . self::InvalidDb);
 			$this->assertFalse(true);
 		}
-		catch (ActiveRecord\DatabaseException $e)
+		catch (ActiveRecord\DatabaseException)
 		{
 			$this->assertFalse(file_exists(__DIR__ . "/" . self::InvalidDb));
 		}
@@ -38,11 +40,11 @@ class SqliteAdapterTest extends AdapterTest
 
 	public function test_limit_with_null_offset_does_not_contain_offset()
 	{
-		$ret = array();
+		$ret = [];
 		$sql = 'SELECT * FROM authors ORDER BY name ASC';
-		$this->conn->query_and_fetch($this->conn->limit($sql,null,1),function($row) use (&$ret) { $ret[] = $row; });
+		$this->conn->query_and_fetch($this->conn->limit($sql,null,1),function($row) use (&$ret): void { $ret[] = $row; });
 
-		$this->assert_true(strpos($this->conn->last_query, 'LIMIT 1') !== false);
+		$this->assert_true(str_contains($this->conn->last_query, 'LIMIT 1'));
 	}
 
 	public function test_gh183_sqliteadapter_autoincrement()
@@ -64,21 +66,25 @@ class SqliteAdapterTest extends AdapterTest
 		$this->assert_true($columns['id']->auto_increment);
 	}
 
-	public function test_datetime_to_string()
+	#[\Override]
+    public function test_datetime_to_string()
 	{
 		$datetime = '2009-01-01 01:01:01';
 		$this->assert_equals($datetime,$this->conn->datetime_to_string(date_create($datetime)));
 	}
 
-	public function test_date_to_string()
+	#[\Override]
+    public function test_date_to_string()
 	{
 		$datetime = '2009-01-01';
 		$this->assert_equals($datetime,$this->conn->date_to_string(date_create($datetime)));
 	}
 
-	// not supported
-	public function test_connect_with_port() {
+    /**
+     * @group not-supported
+     */
+	#[\Override]
+    public function test_connect_with_port() {
 		$this->markTestSkipped('not supported');
 	}
 }
-?>

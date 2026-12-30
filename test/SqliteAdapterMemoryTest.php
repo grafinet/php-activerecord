@@ -4,7 +4,8 @@ require_once __DIR__ . '/SqliteAdapterTest.php';
 
 class SqliteAdapterMemoryTest extends SqliteAdapterTest
 {
-	public function set_up($connection_name=null)
+	#[\Override]
+    public function set_up($connection_name=null)
 	{
 		$connections = ActiveRecord\Config::instance()->get_connections();
     $connections['sqlite'] = 'sqlite://:memory:';
@@ -20,7 +21,7 @@ class SqliteAdapterMemoryTest extends SqliteAdapterTest
 			ActiveRecord\Connection::instance("sqlite://:memory:");
 			$this->assertFalse(file_exists(__DIR__ . "/" . ":memory:"));
 		}
-		catch (ActiveRecord\DatabaseException $e)
+		catch (ActiveRecord\DatabaseException)
 		{
 			$this->fail("could not open connection to :memory: database");
 		}

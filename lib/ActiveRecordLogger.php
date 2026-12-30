@@ -11,31 +11,25 @@ class ActiveRecordLogger
 	/**
 	 * @var array
 	 */
-	protected static $connections = array();
+	protected static $connections = [];
 
 	/**
 	 * @var array
 	 */
-	protected $queries = array();
-
-	/**
-	 * @var boolean
-	 */
-	protected $backtrace = false;
+	protected $queries = [];
 
 	/**
 	 * @param boolean $backtrace
 	 */
-	public function __construct($backtrace = false) {
-		$this->backtrace = $backtrace;
-	}
+	public function __construct(protected $backtrace = false)
+    {
+    }
 
 	/**
-	 * @param string $id
-	 * @param \stdClass $info
-	 * @param float $time
-	 */
-	public static function addConnectionProfile($id, \stdClass $info, $time)
+     * @param string $id
+     * @param float $time
+     */
+    public static function addConnectionProfile($id, \stdClass $info, $time)
 	{
 		// Create DSN using the specified info but skip the password for security reasons.
 		// Example: mysql://db_user:db_password@127.0.0.1:3306/db_name?charset=utf8
@@ -46,15 +40,15 @@ class ActiveRecordLogger
 			$info->user,
 			'[hidden]',
 			$info->host,
-			!empty($info->port) ? ':' . $info->port : '',
+			empty($info->port) ? '' : ':' . $info->port,
 			$info->db,
-			!empty($info->charset) ? '?charset=' . $info->charset : ''
+			empty($info->charset) ? '' : '?charset=' . $info->charset
 		);
 
-		self::$connections[$dsn] = array(
+		self::$connections[$dsn] = [
 			'id' => $id,
 			't' => $time,
-		);
+		];
 	}
 
 	/**
@@ -66,12 +60,11 @@ class ActiveRecordLogger
 	}
 
 	/**
-	 * @param string $sql
-	 * @param array $values
-	 * @param string|null $connectionId
-	 */
-	public function log($sql, array $values = array(), $connectionId = null) {
-		$this->queries[] = array(
+     * @param string $sql
+     * @param string|null $connectionId
+     */
+    public function log($sql, array $values = [], $connectionId = null) {
+		$this->queries[] = [
 			'connectionId' => $connectionId,
 			'sql' => $sql,
 			'params' => $values,
@@ -80,7 +73,7 @@ class ActiveRecordLogger
 				$backtrace = \debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS);
 				return \array_splice($backtrace, 3);
 			}) : null,
-		);
+		];
 	}
 
 	/**

@@ -21,7 +21,7 @@ class Lt implements Operator
         return new static($columnName, $value);
     }
 
-    public function __toString()
+    public function __toString(): string
     {
         return sprintf('%s < ?', $this->columnName);
     }

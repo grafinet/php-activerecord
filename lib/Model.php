@@ -85,14 +85,14 @@ class Model
 	 *
 	 * @var array
 	 */
-	private $attributes = array();
+	private $attributes = [];
 
 	/**
 	 * Flag whether or not this model's attributes have been modified since it will either be null or an array of column_names that have been modified
 	 *
 	 * @var array
 	 */
-	private $__dirty = null;
+	private $__dirty;
 
 	/**
 	 * Flag that determines of this model can have a writer method invoked such as: save/update/insert/delete
@@ -106,14 +106,7 @@ class Model
 	 *
 	 * @var array
 	 */
-	private $__relationships = array();
-
-	/**
-	 * Flag that determines if a call to save() should issue an insert or an update sql statement
-	 *
-	 * @var boolean
-	 */
-	private $__new_record = true;
+	private $__relationships = [];
 
 	/**
 	 * Set to the name of the connection this {@link Model} should use.
@@ -184,7 +177,7 @@ class Model
 	 *
 	 * @var array
 	 */
-	static $alias_attribute = array();
+	static $alias_attribute = [];
 
 	/**
 	 * Whitelist of attributes that are checked from mass-assignment calls such as constructing a model or using update_attributes.
@@ -206,7 +199,7 @@ class Model
 	 *
 	 * @var array
 	 */
-	static $attr_accessible = array();
+	static $attr_accessible = [];
 
 	/**
 	 * Blacklist of attributes that cannot be mass-assigned.
@@ -218,7 +211,7 @@ class Model
 	 *
 	 * @var array
 	 */
-	static $attr_protected = array();
+	static $attr_protected = [];
 
 	/**
 	 * Delegates calls to a relationship.
@@ -242,32 +235,33 @@ class Model
 	 *
 	 * @var array
 	 */
-	static $delegate = array();
+	static $delegate = [];
 
 	/**
-	 * Constructs a model.
-	 *
-	 * When a user instantiates a new object (e.g.: it was not ActiveRecord that instantiated via a find)
-	 * then @var array $attributes will be mapped according to the schema's defaults. Otherwise, the given
-	 * $attributes will be mapped via set_attributes_via_mass_assignment.
-	 *
-	 * <code>
-	 * new Person(array('first_name' => 'Tito', 'last_name' => 'the Grief'));
-	 * </code>
-	 *
-	 * @param array $attributes Hash containing names and values to mass assign to the model
-	 * @param boolean $guard_attributes Set to true to guard protected/non-accessible attributes
-	 * @param boolean $instantiating_via_find Set to true if this model is being created from a find call
-	 * @param boolean $new_record Set to true if this should be considered a new record
-	 */
-	public function __construct(array $attributes=array(), $guard_attributes=true, $instantiating_via_find=false, $new_record=true)
+     * Constructs a model.
+     *
+     * When a user instantiates a new object (e.g.: it was not ActiveRecord that instantiated via a find)
+     * then @var array $attributes will be mapped according to the schema's defaults. Otherwise, the given
+     * $attributes will be mapped via set_attributes_via_mass_assignment.
+     *
+     * <code>
+     * new Person(array('first_name' => 'Tito', 'last_name' => 'the Grief'));
+     * </code>
+     *
+     * @param array $attributes Hash containing names and values to mass assign to the model
+     * @param boolean $guard_attributes Set to true to guard protected/non-accessible attributes
+     * @param boolean $instantiating_via_find Set to true if this model is being created from a find call
+     * @param boolean $__new_record Set to true if this should be considered a new record
+     */
+    public function __construct(array $attributes=[], $guard_attributes=true, $instantiating_via_find=false, /**
+     * Flag that determines if a call to save() should issue an insert or an update sql statement
+     */
+    private $__new_record=true)
 	{
-		$this->__new_record = $new_record;
-
 		// initialize attributes applying defaults
 		if (!$instantiating_via_find)
 		{
-			foreach (static::table()->columns as $name => $meta)
+			foreach (static::table()->columns as $meta)
 				$this->attributes[$meta->inflected_name] = $meta->default;
 		}
 
@@ -275,8 +269,9 @@ class Model
 
 		// since all attribute assignment now goes thru assign_attributes() we want to reset
 		// dirty if instantiating via find since nothing is really dirty when doing that
-		if ($instantiating_via_find)
-			$this->__dirty = array();
+		if ($instantiating_via_find) {
+            $this->__dirty = [];
+        }
 
 		$this->invoke_callback('after_construct',false);
 	}
@@ -347,12 +342,11 @@ class Model
 	}
 
 	/**
-	 * Determines if an attribute exists for this {@link Model}.
-	 *
-	 * @param string $attribute_name
-	 * @return boolean
-	 */
-	public function __isset($attribute_name): bool
+     * Determines if an attribute exists for this {@link Model}.
+     *
+     * @param string $attribute_name
+     */
+    public function __isset($attribute_name): bool
 	{
 		return array_key_exists($attribute_name,$this->attributes) || array_key_exists($attribute_name,static::$alias_attribute);
 	}
@@ -409,28 +403,30 @@ class Model
 	 */
 	public function __set($name, $value)
 	{
-		if (array_key_exists($name, static::$alias_attribute))
-			$name = static::$alias_attribute[$name];
-
-		elseif (method_exists($this,"set_$name"))
+		if (array_key_exists($name, static::$alias_attribute)) {
+            $name = static::$alias_attribute[$name];
+        } elseif (method_exists($this,"set_$name"))
 		{
 			$name = "set_$name";
 			return $this->$name($value);
 		}
 
-		if (array_key_exists($name,$this->attributes))
-			return $this->assign_attribute($name,$value);
+		if (array_key_exists($name,$this->attributes)) {
+            return $this->assign_attribute($name,$value);
+        }
 
-		if ($name == 'id')
-			return $this->assign_attribute($this->get_primary_key(true),$value);
+		if ($name == 'id') {
+            return $this->assign_attribute($this->get_primary_key(true),$value);
+        }
 
 		foreach (static::$delegate as &$item)
 		{
-			if (($delegated_name = $this->is_delegated($name,$item)))
-				return $this->{$item['to']}->{$delegated_name} = $value;
+			if ($delegated_name = $this->is_delegated($name,$item)) {
+                return $this->{$item['to']}->{$delegated_name} = $value;
+            }
 		}
 
-		throw new UndefinedPropertyException(get_called_class(),$name);
+		throw new UndefinedPropertyException(static::class,$name);
 	}
 
 	public function __wakeup()
@@ -463,18 +459,20 @@ class Model
 		// convert php's \DateTime to ours
 		if ($value instanceof \DateTime) {
 			$date_class = Config::instance()->get_date_class();
-			if (!($value instanceof $date_class))
-				$value = $date_class::createFromFormat(
+			if (!($value instanceof $date_class)) {
+                $value = $date_class::createFromFormat(
 					Connection::DATETIME_TRANSLATE_FORMAT,
 					$value->format(Connection::DATETIME_TRANSLATE_FORMAT),
 					$value->getTimezone()
 				);
+            }
 		}
 
-		if ($value instanceof DateTimeInterface)
-			// Tell the Date object that it's associated with this model and attribute. This is so it
-			// has the ability to flag this model as dirty if a field in the Date object changes.
-			$value->attribute_of($this,$name);
+		if ($value instanceof DateTimeInterface) {
+            // Tell the Date object that it's associated with this model and attribute. This is so it
+            // has the ability to flag this model as dirty if a field in the Date object changes.
+            $value->attribute_of($this,$name);
+        }
 
 		$this->attributes[$name] = $value;
 		$this->flag_dirty($name);
@@ -493,16 +491,19 @@ class Model
 	public function &read_attribute($name): mixed
 	{
 		// check for aliased attribute
-		if (array_key_exists($name, static::$alias_attribute))
-			$name = static::$alias_attribute[$name];
+		if (array_key_exists($name, static::$alias_attribute)) {
+            $name = static::$alias_attribute[$name];
+        }
 
 		// check for attribute
-		if (array_key_exists($name,$this->attributes))
-			return $this->attributes[$name];
+		if (array_key_exists($name,$this->attributes)) {
+            return $this->attributes[$name];
+        }
 
 		// check relationships if no attribute
-		if (array_key_exists($name,$this->__relationships))
-			return $this->__relationships[$name];
+		if (array_key_exists($name,$this->__relationships)) {
+            return $this->__relationships[$name];
+        }
 
 		$table = static::table();
 
@@ -516,8 +517,9 @@ class Model
 		if ($name == 'id')
 		{
 			$pk = $this->get_primary_key(true);
-			if (isset($this->attributes[$pk]))
-				return $this->attributes[$pk];
+			if (isset($this->attributes[$pk])) {
+                return $this->attributes[$pk];
+            }
 		}
 
 		//do not remove - have to return null by reference in strict mode
@@ -533,12 +535,13 @@ class Model
 					$val =& $this->$to->__get($delegated_name);
 					return $val;
 				}
-				else
-					return $null;
+				else {
+                    return $null;
+                }
 			}
 		}
 
-		throw new UndefinedPropertyException(get_called_class(),$name);
+		throw new UndefinedPropertyException(static::class,$name);
 	}
 
 	/**
@@ -548,8 +551,9 @@ class Model
 	 */
 	public function flag_dirty($name): void
 	{
-		if (!$this->__dirty)
-			$this->__dirty = array();
+		if (!$this->__dirty) {
+            $this->__dirty = [];
+        }
 
 		$this->__dirty[$name] = true;
 	}
@@ -561,11 +565,12 @@ class Model
 	 */
 	public function dirty_attributes(): ?array
 	{
-		if (!$this->__dirty)
-			return null;
+		if (!$this->__dirty) {
+            return null;
+        }
 
 		$dirty = array_intersect_key($this->attributes,$this->__dirty);
-		return !empty($dirty) ? $dirty : null;
+		return $dirty === [] ? null : $dirty;
 	}
 
 	/**
@@ -608,11 +613,13 @@ class Model
 	 */
 	public function get_real_attribute_name($name): ?string
 	{
-		if (array_key_exists($name,$this->attributes))
-			return $name;
+		if (array_key_exists($name,$this->attributes)) {
+            return $name;
+        }
 
-		if (array_key_exists($name,static::$alias_attribute))
-			return static::$alias_attribute[$name];
+		if (array_key_exists($name,static::$alias_attribute)) {
+            return static::$alias_attribute[$name];
+        }
 
 		return null;
 	}
@@ -637,7 +644,7 @@ class Model
 	 */
 	public function get_validation_rules(): array
 	{
-		require_once 'Validations.php';
+		require_once __DIR__ . '/Validations.php';
 
 		$validator = new Validations($this);
 		return $validator->rules();
@@ -651,22 +658,21 @@ class Model
 	 */
 	public function get_values_for($attributes): array
 	{
-		$ret = array();
+		$ret = [];
 
 		foreach ($attributes as $name)
 		{
-			if (array_key_exists($name,$this->attributes))
-				$ret[$name] = $this->attributes[$name];
+			if (array_key_exists($name,$this->attributes)) {
+                $ret[$name] = $this->attributes[$name];
+            }
 		}
 		return $ret;
 	}
 
 	/**
-	 * Retrieves the name of the table for this Model.
-	 *
-	 * @return string
-	 */
-	public static function table_name(): string
+     * Retrieves the name of the table for this Model.
+     */
+    public static function table_name(): string
 	{
 		return static::table()->table;
 	}
@@ -685,8 +691,9 @@ class Model
 			return null;
 		}
 
-		if ($delegate['prefix'] != '')
-			$name = substr($name,strlen($delegate['prefix'])+1);
+		if ($delegate['prefix'] != '') {
+            $name = substr($name,strlen((string) $delegate['prefix'])+1);
+        }
 
 		if (\in_array($name, $delegate['delegate'])) {
 			return $name;
@@ -696,21 +703,17 @@ class Model
 	}
 
 	/**
-	 * Determine if the model is in read-only mode.
-	 *
-	 * @return boolean
-	 */
-	public function is_readonly(): bool
+     * Determine if the model is in read-only mode.
+     */
+    public function is_readonly(): bool
 	{
 		return (bool)$this->__readonly;
 	}
 
 	/**
-	 * Determine if the model is a new record.
-	 *
-	 * @return boolean
-	 */
-	public function is_new_record(): bool
+     * Determine if the model is a new record.
+     */
+    public function is_new_record(): bool
 	{
 		return(bool)$this->__new_record;
 	}
@@ -723,8 +726,9 @@ class Model
 	 */
 	private function verify_not_readonly($method_name): void
 	{
-		if ($this->is_readonly())
-			throw new ReadOnlyException(get_class($this), $method_name);
+		if ($this->is_readonly()) {
+            throw new ReadOnlyException(static::class, $method_name);
+        }
 	}
 
 	/**
@@ -738,48 +742,41 @@ class Model
 	}
 
 	/**
-	 * Retrieve the connection for this model.
-	 *
-	 * @return Connection
-	 */
-	public static function connection(): Connection
+     * Retrieve the connection for this model.
+     */
+    public static function connection(): Connection
 	{
 		return static::table()->conn;
 	}
 
 	/**
-	 * Re-establishes the database connection with a new connection.
-	 *
-	 * @return Connection
-	 */
-	public static function reestablish_connection(): Connection
+     * Re-establishes the database connection with a new connection.
+     */
+    public static function reestablish_connection(): Connection
 	{
 		return static::table()->reestablish_connection();
 	}
 
 	/**
-	 * Returns the {@link Table} object for this model.
-	 *
-	 * Be sure to call in static scoping: static::table()
-	 *
-	 * @return Table
-	 */
-	public static function table(): Table
+     * Returns the {@link Table} object for this model.
+     *
+     * Be sure to call in static scoping: static::table()
+     */
+    public static function table(): Table
 	{
-		return Table::load(get_called_class());
+		return Table::load(static::class);
 	}
 
 	/**
-	 * Creates a model and saves it to the database.
-	 *
-	 * @param array $attributes Array of the models attributes
-	 * @param boolean $validate True if the validators should be run
-	 * @param boolean $guard_attributes Set to true to guard protected/non-accessible attributes
-	 * @return static
-	 */
-	public static function create($attributes, $validate=true, $guard_attributes=true): static
+     * Creates a model and saves it to the database.
+     *
+     * @param array $attributes Array of the models attributes
+     * @param boolean $validate True if the validators should be run
+     * @param boolean $guard_attributes Set to true to guard protected/non-accessible attributes
+     */
+    public static function create($attributes, $validate=true, $guard_attributes=true): static
 	{
-		$class_name = get_called_class();
+		$class_name = static::class;
 		$model = new $class_name($attributes, $guard_attributes);
 		$model->save($validate);
 		return $model;
@@ -814,13 +811,15 @@ class Model
 	{
 		$this->verify_not_readonly('insert');
 
-		if (($validate && !$this->_validate() || !$this->invoke_callback('before_create',false)))
-			return false;
+		if ($validate && !$this->_validate() || !$this->invoke_callback('before_create',false)) {
+            return false;
+        }
 
 		$table = static::table();
 
-		if (!($attributes = $this->dirty_attributes()))
-			$attributes = $this->attributes;
+		if (!($attributes = $this->dirty_attributes())) {
+            $attributes = $this->attributes;
+        }
 
 		$pk = $this->get_primary_key(true);
 		$use_sequence = false;
@@ -837,25 +836,24 @@ class Model
 			else
 			{
 				// unset pk that was set to null
-				if (array_key_exists($pk,$attributes))
-					unset($attributes[$pk]);
+				if (array_key_exists($pk,$attributes)) {
+                    unset($attributes[$pk]);
+                }
 
 				$table->insert($attributes,$pk,$table->sequence);
 				$use_sequence = true;
 			}
 		}
-		else
-			$table->insert($attributes);
-
-		// if we've got an autoincrementing/sequenced pk set it
-		// don't need this check until the day comes that we decide to support composite pks
-		// if (count($pk) == 1)
-		{
-			$column = $table->get_column_by_inflected_name($pk);
-
-			if ($column->auto_increment || $use_sequence)
-				$this->attributes[$pk] = static::connection()->insert_id($table->sequence);
-		}
+		else {
+            $table->insert($attributes);
+        }
+        // if we've got an autoincrementing/sequenced pk set it
+        // don't need this check until the day comes that we decide to support composite pks
+        // if (count($pk) == 1)
+        $column = $table->get_column_by_inflected_name($pk);
+        if ($column->auto_increment || $use_sequence) {
+            $this->attributes[$pk] = static::connection()->insert_id($table->sequence);
+        }
 
 		$this->__new_record = false;
 		$this->invoke_callback('after_create',false);
@@ -874,18 +872,21 @@ class Model
 	{
 		$this->verify_not_readonly('update');
 
-		if ($validate && !$this->_validate())
-			return false;
+		if ($validate && !$this->_validate()) {
+            return false;
+        }
 
 		if ($this->is_dirty())
 		{
 			$pk = $this->values_for_pk();
 
-			if (empty($pk))
-				throw new ActiveRecordException("Cannot update, no primary key defined for: " . get_called_class());
+			if ($pk === []) {
+                throw new ActiveRecordException("Cannot update, no primary key defined for: " . static::class);
+            }
 
-			if (!$this->invoke_callback('before_update',false))
-				return false;
+			if (!$this->invoke_callback('before_update',false)) {
+                return false;
+            }
 
 			$dirty = $this->dirty_attributes();
 			static::table()->update($dirty,$pk);
@@ -945,7 +946,7 @@ class Model
 	 * @param array $options
 	 * return integer Number of rows affected
 	 */
-	public static function delete_all($options=array()): int
+	public static function delete_all($options=[]): int
 	{
 		$table = static::table();
 		$conn = static::connection();
@@ -953,16 +954,19 @@ class Model
 
 		$conditions = is_array($options) ? $options['conditions'] : $options;
 
-		if (is_array($conditions) && !is_hash($conditions))
-			call_user_func_array(array($sql, 'delete'), $conditions);
-		else
-			$sql->delete($conditions);
+		if (is_array($conditions) && !is_hash($conditions)) {
+            call_user_func_array($sql->delete(...), $conditions);
+        } else {
+            $sql->delete($conditions);
+        }
 
-		if (isset($options['limit']))
-			$sql->limit($options['limit']);
+		if (isset($options['limit'])) {
+            $sql->limit($options['limit']);
+        }
 
-		if (isset($options['order']))
-			$sql->order($options['order']);
+		if (isset($options['order'])) {
+            $sql->order($options['order']);
+        }
 
 		$values = $sql->bind_values();
 		$ret = $conn->query(($table->last_sql = $sql->to_s()), $values);
@@ -998,7 +1002,7 @@ class Model
 	 * @param array $options
 	 * return integer Number of rows affected
 	 */
-	public static function update_all($options=array()): int
+	public static function update_all($options=[]): int
 	{
 		$table = static::table();
 		$conn = static::connection();
@@ -1008,17 +1012,20 @@ class Model
 
 		if (isset($options['conditions']) && ($conditions = $options['conditions']))
 		{
-			if (is_array($conditions) && !is_hash($conditions))
-				call_user_func_array(array($sql, 'where'), $conditions);
-			else
-				$sql->where($conditions);
+			if (is_array($conditions) && !is_hash($conditions)) {
+                call_user_func_array($sql->where(...), $conditions);
+            } else {
+                $sql->where($conditions);
+            }
 		}
 
-		if (isset($options['limit']))
-			$sql->limit($options['limit']);
+		if (isset($options['limit'])) {
+            $sql->limit($options['limit']);
+        }
 
-		if (isset($options['order']))
-			$sql->order($options['order']);
+		if (isset($options['order'])) {
+            $sql->order($options['order']);
+        }
 
 		$values = $sql->bind_values();
 		$ret = $conn->query(($table->last_sql = $sql->to_s()), $values);
@@ -1027,21 +1034,21 @@ class Model
 	}
 
 	/**
-	 * Deletes this model from the database and returns true if successful.
-	 *
-	 * @return boolean
-	 */
-	public function delete(): bool
+     * Deletes this model from the database and returns true if successful.
+     */
+    public function delete(): bool
 	{
 		$this->verify_not_readonly('delete');
 
 		$pk = $this->values_for_pk();
 
-		if (empty($pk))
-			throw new ActiveRecordException("Cannot delete, no primary key defined for: " . get_called_class());
+		if ($pk === []) {
+            throw new ActiveRecordException("Cannot delete, no primary key defined for: " . static::class);
+        }
 
-		if (!$this->invoke_callback('before_destroy',false))
-			return false;
+		if (!$this->invoke_callback('before_destroy',false)) {
+            return false;
+        }
 
 		static::table()->delete($pk);
 		$this->invoke_callback('after_destroy',false);
@@ -1068,7 +1075,7 @@ class Model
 	 */
 	public function values_for($attribute_names): array
 	{
-		$filter = array();
+		$filter = [];
 
 		foreach ($attribute_names as $name)
 			$filter[$name] = $this->$name;
@@ -1083,28 +1090,25 @@ class Model
 	 */
 	private function _validate(): bool
 	{
-		require_once 'Validations.php';
+		require_once __DIR__ . '/Validations.php';
 
 		$validator = new Validations($this);
 		$validation_on = 'validation_on_' . ($this->is_new_record() ? 'create' : 'update');
 
-		foreach (array('before_validation', "before_$validation_on") as $callback)
+		foreach (['before_validation', "before_$validation_on"] as $callback)
 		{
-			if (!$this->invoke_callback($callback,false))
-				return false;
+			if (!$this->invoke_callback($callback,false)) {
+                return false;
+            }
 		}
 
 		// need to store reference b4 validating so that custom validators have access to add errors
 		$this->errors = $validator->get_record();
 		$validator->validate();
 
-		foreach (array('after_validation', "after_$validation_on") as $callback)
+		foreach (['after_validation', "after_$validation_on"] as $callback)
 			$this->invoke_callback($callback,false);
-
-		if (!$this->errors->is_empty())
-			return false;
-
-		return true;
+        return (bool) $this->errors->is_empty();
 	}
 
 	/**
@@ -1114,27 +1118,25 @@ class Model
 	 */
 	public function is_dirty(): bool
 	{
-		return empty($this->__dirty) ? false : true;
+		return !empty($this->__dirty);
 	}
 
 	/**
-	 * Run validations on model and returns whether or not model passed validation.
-	 *
-	 * @see is_invalid
-	 * @return boolean
-	 */
-	public function is_valid(): bool
+     * Run validations on model and returns whether or not model passed validation.
+     *
+     * @see is_invalid
+     */
+    public function is_valid(): bool
 	{
 		return $this->_validate();
 	}
 
 	/**
-	 * Runs validations and returns true if invalid.
-	 *
-	 * @see is_valid
-	 * @return boolean
-	 */
-	public function is_invalid(): bool
+     * Runs validations and returns true if invalid.
+     *
+     * @see is_valid
+     */
+    public function is_invalid(): bool
 	{
 		return !$this->_validate();
 	}
@@ -1146,11 +1148,13 @@ class Model
 	{
 		$now = date('Y-m-d H:i:s');
 
-		if (isset($this->updated_at))
-			$this->updated_at = $now;
+		if (isset($this->updated_at)) {
+            $this->updated_at = $now;
+        }
 
-		if (isset($this->created_at) && $this->is_new_record() && !$this->created_at)
-			$this->created_at = $now;
+		if (isset($this->created_at) && $this->is_new_record() && !$this->created_at) {
+            $this->created_at = $now;
+        }
 	}
 
 	/**
@@ -1203,7 +1207,7 @@ class Model
 	{
 		//access uninflected columns since that is what we would have in result set
 		$table = static::table();
-		$exceptions = array();
+		$exceptions = [];
 		$use_attr_accessible = !empty(static::$attr_accessible);
 		$use_attr_protected = !empty(static::$attr_protected);
 		$connection = static::connection();
@@ -1219,11 +1223,13 @@ class Model
 
 			if ($guard_attributes)
 			{
-				if ($use_attr_accessible && !in_array($name,static::$attr_accessible))
-					continue;
+				if ($use_attr_accessible && !in_array($name,static::$attr_accessible)) {
+                    continue;
+                }
 
-				if ($use_attr_protected && in_array($name,static::$attr_protected))
-					continue;
+				if ($use_attr_protected && in_array($name,static::$attr_protected)) {
+                    continue;
+                }
 
 				// set valid table data
 				try {
@@ -1235,27 +1241,27 @@ class Model
 			else
 			{
 				// ignore OciAdapter's limit() stuff
-				if ($name == 'ar_rnum__')
-					continue;
+				if ($name == 'ar_rnum__') {
+                    continue;
+                }
 
 				// set arbitrary data
 				$this->assign_attribute($name,$value);
 			}
 		}
 
-		if (!empty($exceptions))
-			throw new UndefinedPropertyException(get_called_class(),$exceptions);
+		if ($exceptions !== []) {
+            throw new UndefinedPropertyException(static::class,$exceptions);
+        }
 	}
 
 	/**
-	 * Add a model to the given named ($name) relationship.
-	 *
-	 * @internal This should <strong>only</strong> be used by eager load
-	 * @param Model $model
-	 * @param string $name of relationship for this table
-	 * @return mixed
-	 */
-	public function set_relationship_from_eager_load(Model $model=null, $name): mixed
+     * Add a model to the given named ($name) relationship.
+     *
+     * @internal This should <strong>only</strong> be used by eager load
+     * @param string $name of relationship for this table
+     */
+    public function set_relationship_from_eager_load(?Model $model=null, $name = null): mixed
 	{
 		$table = static::table();
 
@@ -1264,30 +1270,30 @@ class Model
 			if ($rel->is_poly())
 			{
 				// if the related model is null and it is a poly then we should have an empty array
-				if (is_null($model))
-					return $this->__relationships[$name] = array();
-				else
-					return $this->__relationships[$name][] = $model;
+				if (is_null($model)) {
+                    return $this->__relationships[$name] = [];
+                } else {
+                    return $this->__relationships[$name][] = $model;
+                }
 			}
-			else
-				return $this->__relationships[$name] = $model;
+			else {
+                return $this->__relationships[$name] = $model;
+            }
 		}
 
 		throw new RelationshipException("Relationship named $name has not been declared for class: {$table->class->getName()}");
 	}
 
 	/**
-	 * Reloads the attributes and relationships of this object from the database.
-	 *
-	 * @return static
-	 */
-	public function reload(): static
+     * Reloads the attributes and relationships of this object from the database.
+     */
+    public function reload(): static
 	{
-		$this->__relationships = array();
+		$this->__relationships = [];
 		$pk = array_values($this->get_values_for($this->get_primary_key()));
 
 		$this->expire_cache();
-		$this->set_attributes_via_mass_assignment($this->find($pk)->attributes, false);
+		$this->set_attributes_via_mass_assignment(static::find($pk)->attributes, false);
 		$this->reset_dirty();
 
 		return $this;
@@ -1295,7 +1301,7 @@ class Model
 
 	public function __clone()
 	{
-		$this->__relationships = array();
+		$this->__relationships = [];
 		$this->reset_dirty();
 		return $this;
 	}
@@ -1315,7 +1321,7 @@ class Model
 	 *
 	 * @var array
 	 */
-	static $VALID_OPTIONS = array('conditions', 'limit', 'offset', 'order', 'select', 'joins', 'include', 'readonly', 'group', 'from', 'having');
+	static $VALID_OPTIONS = ['conditions', 'limit', 'offset', 'order', 'select', 'joins', 'include', 'readonly', 'group', 'from', 'having'];
 
 	/**
 	 * Enables the use of dynamic finders.
@@ -1361,34 +1367,36 @@ class Model
 		$options = static::extract_and_validate_options($args);
 		$create = false;
 
-		if (substr($method,0,17) == 'find_or_create_by')
+		if (str_starts_with($method, 'find_or_create_by'))
 		{
 			$attributes = substr($method,17);
 
 			// can't take any finders with OR in it when doing a find_or_create_by
-			if (strpos($attributes,'_or_') !== false)
-				throw new ActiveRecordException("Cannot use OR'd attributes in find_or_create_by");
+			if (str_contains($attributes,'_or_')) {
+                throw new ActiveRecordException("Cannot use OR'd attributes in find_or_create_by");
+            }
 
 			$create = true;
 			$method = 'find_by' . substr($method,17);
 		}
 
-		if (substr($method,0,7) === 'find_by')
+		if (str_starts_with($method, 'find_by'))
 		{
 			$attributes = substr($method,8);
 			$options['conditions'] = SQLBuilder::create_conditions_from_underscored_string(static::connection(),$attributes,$args,static::$alias_attribute);
 
-			if (!($ret = static::find('first',$options)) && $create)
-				return static::create(SQLBuilder::create_hash_from_underscored_string($attributes,$args,static::$alias_attribute));
+			if (!($ret = static::find('first',$options)) && $create) {
+                return static::create(SQLBuilder::create_hash_from_underscored_string($attributes,$args,static::$alias_attribute));
+            }
 
 			return $ret;
 		}
-		elseif (substr($method,0,11) === 'find_all_by')
+		elseif (str_starts_with($method, 'find_all_by'))
 		{
 			$options['conditions'] = SQLBuilder::create_conditions_from_underscored_string(static::connection(),substr($method,12),$args,static::$alias_attribute);
 			return static::find('all',$options);
 		}
-		elseif (substr($method,0,8) === 'count_by')
+		elseif (str_starts_with($method, 'count_by'))
 		{
 			$options['conditions'] = SQLBuilder::create_conditions_from_underscored_string(static::connection(),substr($method,9),$args,static::$alias_attribute);
 			return static::count($options);
@@ -1409,10 +1417,11 @@ class Model
 		//check for build|create_association methods
 		if (preg_match('/(build|create)_/', $method))
 		{
-			if (!empty($args))
-				$args = $args[0];
+			if (!empty($args)) {
+                $args = $args[0];
+            }
 
-			$association_name = str_replace(array('build_', 'create_'), '', $method);
+			$association_name = str_replace(['build_', 'create_'], '', $method);
 			$method = str_replace($association_name, 'association', $method);
 			$table = static::table();
 
@@ -1456,13 +1465,9 @@ class Model
 		$options = static::extract_and_validate_options($args);
 		$options['select'] = 'COUNT(*)';
 
-		if (!empty($args) && !is_null($args[0]) && !empty($args[0]))
-		{
-			if (is_hash($args[0]))
-				$options['conditions'] = $args[0];
-			else
-				$options['conditions'] = static::pk_conditions(...$args);
-		}
+		if ($args !== [] && !is_null($args[0]) && !empty($args[0])) {
+            $options['conditions'] = is_hash($args[0]) ? $args[0] : static::pk_conditions(...$args);
+        }
 
 		$table = static::table();
 		$sql = $table->options_to_sql($options);
@@ -1471,18 +1476,17 @@ class Model
 	}
 
 	/**
-	 * Determine if a record exists.
-	 *
-	 * <code>
-	 * SomeModel::exists(123);
-	 * SomeModel::exists(array('conditions' => array('id=? and name=?', 123, 'Tito')));
-	 * SomeModel::exists(array('id' => 123, 'name' => 'Tito'));
-	 * </code>
-	 *
-	 * @see find
-	 * @return boolean
-	 */
-	public static function exists(...$args): bool
+     * Determine if a record exists.
+     *
+     * <code>
+     * SomeModel::exists(123);
+     * SomeModel::exists(array('conditions' => array('id=? and name=?', 123, 'Tito')));
+     * SomeModel::exists(array('id' => 123, 'name' => 'Tito'));
+     * </code>
+     *
+     * @see find
+     */
+    public static function exists(...$args): bool
 	{
 		return static::count(...$args) > 0;
 	}
@@ -1565,17 +1569,18 @@ class Model
 	 */
 	public static function find(/* $type, $options */): mixed
 	{
-		$class = get_called_class();
+		$class = static::class;
 
-		if (func_num_args() <= 0)
-			throw new RecordNotFound("Couldn't find $class without an ID");
+		if (func_num_args() <= 0) {
+            throw new RecordNotFound("Couldn't find $class without an ID");
+        }
 
 		$args = func_get_args();
 		$options = static::extract_and_validate_options($args);
 		$num_args = count($args);
 		$single = true;
 
-		if ($num_args > 0 && ($args[0] === 'all' || $args[0] === 'first' || $args[0] === 'last'))
+		if ($num_args > 0 && (in_array($args[0], ['all', 'first', 'last'], true)))
 		{
 			switch ($args[0])
 			{
@@ -1584,10 +1589,11 @@ class Model
 					break;
 
 			 	case 'last':
-					if (!array_key_exists('order',$options))
-						$options['order'] = implode(' DESC, ',static::table()->pk) . ' DESC';
-					else
-						$options['order'] = SQLBuilder::reverse_order($options['order']);
+					if (!array_key_exists('order',$options)) {
+                        $options['order'] = implode(' DESC, ',static::table()->pk) . ' DESC';
+                    } else {
+                        $options['order'] = SQLBuilder::reverse_order($options['order']);
+                    }
 
 					// fall thru
 
@@ -1601,17 +1607,19 @@ class Model
 			$num_args--;
 		}
 		//find by pk
-		elseif (1 === count($args) && 1 == $num_args)
-			$args = $args[0];
+		elseif (1 === count($args) && 1 === $num_args) {
+            $args = $args[0];
+        }
 
 		// anything left in $args is a find by pk
-		if ($num_args > 0 && !isset($options['conditions']))
-			return static::find_by_pk($args, $options);
+		if ($num_args > 0 && !isset($options['conditions'])) {
+            return static::find_by_pk($args, $options);
+        }
 
 		$options['mapped_names'] = static::$alias_attribute;
 		$list = static::table()->find($options);
 
-		return $single ? (!empty($list) ? $list[0] : null) : $list;
+		return $single ? (empty($list) ? null : $list[0]) : $list;
 	}
 
 	/**
@@ -1622,12 +1630,12 @@ class Model
 	 */
 	protected static function get_models_from_cache($pks, $options): mixed
 	{
-		$models = array();
+		$models = [];
 		$table = static::table();
 
 		if(!is_array($pks))
 		{
-			$pks = array($pks);
+			$pks = [$pks];
 		}
 
 		foreach($pks as $pk)
@@ -1655,7 +1663,7 @@ class Model
 	{
 		if($values===null)
 		{
-			throw new RecordNotFound("Couldn't find ".get_called_class()." without an ID");
+			throw new RecordNotFound("Couldn't find ".static::class." without an ID");
 		}
 
 		$table = static::table();
@@ -1671,21 +1679,22 @@ class Model
 		}
 		$results = count($list);
 
-		$expected = is_array($values) || (is_object($values) && $values instanceof \Countable) ?  count($values) : 1;
-		if ($results != $expected)
+		$expected = is_countable($values) ?  count($values) : 1;
+		if ($results !== $expected)
 		{
-			$class = get_called_class();
-			if (is_array($values))
-				$values = implode(',',$values);
+			$class = static::class;
+			if (is_array($values)) {
+                $values = implode(',',$values);
+            }
 
-			if ($expected == 1)
+			if ($expected === 1)
 			{
 				throw new RecordNotFound("Couldn't find $class with ID=$values");
 			}
 
 			throw new RecordNotFound("Couldn't find all $class with IDs ($values) (found $results, but was looking for $expected)");
 		}
-		return $expected == 1 ? $list[0] : $list;
+		return $expected === 1 ? $list[0] : $list;
 	}
 
 	/**
@@ -1732,13 +1741,15 @@ class Model
 			$keys = array_keys($array);
 			$diff = array_diff($keys,self::$VALID_OPTIONS);
 
-			if (!empty($diff) && $throw)
-				throw new ActiveRecordException("Unknown key(s): " . implode(', ',$diff));
+			if ($diff !== [] && $throw) {
+                throw new ActiveRecordException("Unknown key(s): " . implode(', ',$diff));
+            }
 
 			$intersect = array_intersect($keys,self::$VALID_OPTIONS);
 
-			if (!empty($intersect))
-				return true;
+			if ($intersect !== []) {
+                return true;
+            }
 		}
 		return false;
 	}
@@ -1753,8 +1764,7 @@ class Model
 	public static function pk_conditions($args): array
 	{
 		$table = static::table();
-		$ret = array($table->pk[0] => $args);
-		return $ret;
+		return [$table->pk[0] => $args];
 	}
 
 	/**
@@ -1766,9 +1776,9 @@ class Model
 	 */
 	public static function extract_and_validate_options(array &$array): array
 	{
-		$options = array();
+		$options = [];
 
-		if ($array)
+		if ($array !== [])
 		{
 			$last = &$array[count($array)-1];
 
@@ -1782,10 +1792,11 @@ class Model
 			}
 			catch (ActiveRecordException $e)
 			{
-				if (!is_hash($last))
-					throw $e;
+				if (!is_hash($last)) {
+                    throw $e;
+                }
 
-				$options = array('conditions' => $last);
+				$options = ['conditions' => $last];
 			}
 		}
 		return $options;
@@ -1798,7 +1809,7 @@ class Model
 	 * @param array $options An array containing options for json serialization (see {@link Serialization} for valid options)
 	 * @return string JSON representation of the model
 	 */
-	public function to_json(array $options=array()): string
+	public function to_json(array $options=[]): string
 	{
 		return $this->serialize('Json', $options);
 	}
@@ -1810,7 +1821,7 @@ class Model
 	 * @param array $options An array containing options for xml serialization (see {@link Serialization} for valid options)
 	 * @return string XML representation of the model
 	 */
-	public function to_xml(array $options=array()): string
+	public function to_xml(array $options=[]): string
 	{
 		return $this->serialize('Xml', $options);
 	}
@@ -1835,7 +1846,7 @@ class Model
    * @param array $options An array containing options for csv serialization (see {@link Serialization} for valid options)
    * @return string CSV representation of the model
    */
-  public function to_csv(array $options=array()): string
+  public function to_csv(array $options=[]): string
   {
     return $this->serialize('Csv', $options);
   }
@@ -1847,7 +1858,7 @@ class Model
 	 * @param array $options An array containing options for json serialization (see {@link Serialization} for valid options)
 	 * @return array Array representation of the model
 	 */
-	public function to_array(array $options=array()): array
+	public function to_array(array $options=[]): array
 	{
 		return $this->serialize('Array', $options);
 	}
@@ -1871,7 +1882,7 @@ class Model
 	 */
 	private function serialize($type, $options): mixed
 	{
-		require_once 'Serialization.php';
+		require_once __DIR__ . '/Serialization.php';
 		$class = "ActiveRecord\\{$type}Serializer";
 		$serializer = new $class($this, $options);
 		return $serializer->to_s();
@@ -1933,8 +1944,9 @@ class Model
 				$connection->rollback();
 				return false;
 			}
-			else
-				$connection->commit();
+			else {
+                $connection->commit();
+            }
 		}
 		catch (\Exception $e)
 		{
@@ -1945,11 +1957,9 @@ class Model
 	}
 
 	/**
-	 * @param bool $isExisting Boolean value to set record "new" status to
-	 *
-	 * @return static
-	 */
-	public function forceExisting($isExisting): static
+     * @param bool $isExisting Boolean value to set record "new" status to
+     */
+    public function forceExisting($isExisting): static
 	{
 		$this->__new_record = !$isExisting;
 

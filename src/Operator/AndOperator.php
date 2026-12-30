@@ -24,14 +24,14 @@ class AndOperator implements Operator
         return new static(...$fields);
     }
 
-    public function __toString()
+    public function __toString(): string
     {
         return \sprintf('(%s)', implode(' AND ', $this->items));
     }
 
     public function hasValue(): bool
     {
-        return !empty($this->values);
+        return $this->values !== [];
     }
 
     public function getValue(): ?ValueBag

@@ -15,7 +15,7 @@ namespace ActiveRecord;
  */
 class Table
 {
-	private static $cache = array();
+	private static $cache = [];
 
 	public $class;
 	public $conn;
@@ -23,7 +23,7 @@ class Table
 	public $last_sql;
 
 	// Name/value pairs of columns in this table
-	public $columns = array();
+	public $columns = [];
 
 	/**
 	 * Name of the table.
@@ -60,7 +60,7 @@ class Table
 	/**
 	 * List of relationships for this table.
 	 */
-	private $relationships = array();
+	private $relationships = [];
 
 	public static function load($model_class_name)
 	{
@@ -77,10 +77,11 @@ class Table
 
 	public static function clear_cache($model_class_name=null)
 	{
-		if ($model_class_name && array_key_exists($model_class_name,self::$cache))
-			unset(self::$cache[$model_class_name]);
-		else
-			self::$cache = array();
+		if ($model_class_name && array_key_exists($model_class_name,self::$cache)) {
+            unset(self::$cache[$model_class_name]);
+        } else {
+            self::$cache = [];
+        }
 	}
 
 	public function __construct($class_name)
@@ -97,8 +98,8 @@ class Table
 		$this->set_setters_and_getters();
 
 		$this->callback = new CallBack($class_name);
-		$this->callback->register('before_save', function(Model $model) { $model->set_timestamps(); }, array('prepend' => true));
-		$this->callback->register('after_save', function(Model $model) { $model->reset_dirty(); }, array('prepend' => true));
+		$this->callback->register('before_save', function(Model $model): void { $model->set_timestamps(); }, ['prepend' => true]);
+		$this->callback->register('after_save', function(Model $model): void { $model->reset_dirty(); }, ['prepend' => true]);
 	}
 
 	public function reestablish_connection($close=true)
@@ -116,17 +117,18 @@ class Table
 
 	public function create_joins($joins)
 	{
-		if (!is_array($joins))
-			return $joins;
+		if (!is_array($joins)) {
+            return $joins;
+        }
 
 		$ret = $space = '';
 
-		$existing_tables = array();
+		$existing_tables = [];
 		foreach ($joins as $value)
 		{
 			$ret .= $space;
 
-			if (stripos($value,'JOIN ') === false)
+			if (stripos((string) $value,'JOIN ') === false)
 			{
 				if (array_key_exists($value, $this->relationships))
 				{
@@ -146,11 +148,13 @@ class Table
 
 					$ret .= $rel->construct_inner_join_sql($this, false, $alias);
 				}
-				else
-					throw new RelationshipException("Relationship named $value has not been declared for class: {$this->class->getName()}");
+				else {
+                    throw new RelationshipException("Relationship named $value has not been declared for class: {$this->class->getName()}");
+                }
 			}
-			else
-				$ret .= $value;
+			else {
+                $ret .= $value;
+            }
 
 			$space = ' ';
 		}
@@ -167,45 +171,54 @@ class Table
 			$sql->joins($this->create_joins($options['joins']));
 
 			// by default, an inner join will not fetch the fields from the joined table
-			if (!array_key_exists('select', $options))
-				$options['select'] = $this->get_fully_qualified_table_name() . '.*';
+			if (!array_key_exists('select', $options)) {
+                $options['select'] = $this->get_fully_qualified_table_name() . '.*';
+            }
 		}
 
-		if (array_key_exists('select',$options))
-			$sql->select($options['select']);
+		if (array_key_exists('select',$options)) {
+            $sql->select($options['select']);
+        }
 
 		if (array_key_exists('conditions',$options))
 		{
 			if (!is_hash($options['conditions']))
 			{
-				if (is_string($options['conditions']))
-					$options['conditions'] = array($options['conditions']);
+				if (is_string($options['conditions'])) {
+                    $options['conditions'] = [$options['conditions']];
+                }
 
-				call_user_func_array(array($sql,'where'),$options['conditions']);
+				call_user_func_array($sql->where(...),$options['conditions']);
 			}
 			else
 			{
-				if (!empty($options['mapped_names']))
-					$options['conditions'] = $this->map_names($options['conditions'],$options['mapped_names']);
+				if (!empty($options['mapped_names'])) {
+                    $options['conditions'] = $this->map_names($options['conditions'],$options['mapped_names']);
+                }
 
 				$sql->where($options['conditions']);
 			}
 		}
 
-		if (array_key_exists('order',$options))
-			$sql->order($options['order']);
+		if (array_key_exists('order',$options)) {
+            $sql->order($options['order']);
+        }
 
-		if (array_key_exists('limit',$options))
-			$sql->limit($options['limit']);
+		if (array_key_exists('limit',$options)) {
+            $sql->limit($options['limit']);
+        }
 
-		if (array_key_exists('offset',$options))
-			$sql->offset($options['offset']);
+		if (array_key_exists('offset',$options)) {
+            $sql->offset($options['offset']);
+        }
 
-		if (array_key_exists('group',$options))
-			$sql->group($options['group']);
+		if (array_key_exists('group',$options)) {
+            $sql->group($options['group']);
+        }
 
-		if (array_key_exists('having',$options))
-			$sql->having($options['having']);
+		if (array_key_exists('having',$options)) {
+            $sql->having($options['having']);
+        }
 
 		return $sql;
 	}
@@ -213,8 +226,8 @@ class Table
 	public function find($options)
 	{
 		$sql = $this->options_to_sql($options);
-		$readonly = (array_key_exists('readonly',$options) && $options['readonly']) ? true : false;
-		$eager_load = array_key_exists('include',$options) ? $options['include'] : null;
+		$readonly = array_key_exists('readonly',$options) && $options['readonly'];
+		$eager_load = $options['include'] ?? null;
 
 		return $this->find_by_sql($sql->to_s(),$sql->get_where_values(), $readonly, $eager_load);
 	}
@@ -232,17 +245,14 @@ class Table
 	{
 		$this->last_sql = $sql;
 
-		$collect_attrs_for_includes = is_null($includes) ? false : true;
-		$list = $attrs = array();
+		$collect_attrs_for_includes = !is_null($includes);
+		$list = $attrs = [];
 		$sth = $this->conn->query($sql,$this->process_data($values));
 
 		$self = $this;
 		while (($row = $sth->fetch()))
 		{
-			$cb = function() use ($row, $self)
-			{
-				return new $self->class->name($row, false, true, false);
-			};
+			$cb = (fn() => new $self->class->name($row, false, true, false));
 			if ($this->cache_individual_model)
 			{
 				$key = $this->cache_key_for_model(array_intersect_key($row, array_flip($this->pk)));
@@ -253,17 +263,20 @@ class Table
 				$model = $cb();
 			}
 
-			if ($readonly)
-				$model->readonly();
+			if ($readonly) {
+                $model->readonly();
+            }
 
-			if ($collect_attrs_for_includes)
-				$attrs[] = $model->attributes();
+			if ($collect_attrs_for_includes) {
+                $attrs[] = $model->attributes();
+            }
 
 			$list[] = $model;
 		}
 
-		if ($collect_attrs_for_includes && !empty($list))
-			$this->execute_eager_load($list, $attrs, $includes);
+		if ($collect_attrs_for_includes && $list !== []) {
+            $this->execute_eager_load($list, $attrs, $includes);
+        }
 
 		return $list;
 	}
@@ -276,21 +289,23 @@ class Table
 	 * @param $includes array eager load directives
 	 * @return void
 	 */
-	private function execute_eager_load($models=array(), $attrs=array(), $includes=array())
+	private function execute_eager_load($models=[], $attrs=[], $includes=[])
 	{
-		if (!is_array($includes))
-			$includes = array($includes);
+		if (!is_array($includes)) {
+            $includes = [$includes];
+        }
 
 		foreach ($includes as $index => $name)
 		{
 			// nested include
 			if (is_array($name))
 			{
-				$nested_includes = count($name) > 0 ? $name : array();
+				$nested_includes = count($name) > 0 ? $name : [];
 				$name = $index;
 			}
-			else
-				$nested_includes = array();
+			else {
+                $nested_includes = [];
+            }
 
 			$rel = $this->get_relationship($name, true);
 			$rel->load_eagerly($models, $attrs, $nested_includes, $this);
@@ -299,10 +314,11 @@ class Table
 
 	public function get_column_by_inflected_name($inflected_name)
 	{
-		foreach ($this->columns as $raw_name => $column)
+		foreach ($this->columns as $column)
 		{
-			if ($column->inflected_name == $inflected_name)
-				return $column;
+			if ($column->inflected_name == $inflected_name) {
+                return $column;
+            }
 		}
 		return null;
 	}
@@ -311,8 +327,9 @@ class Table
 	{
 		$table = $quote_name ? $this->conn->quote_name($this->table) : $this->table;
 
-		if ($this->db_name)
-			$table = $this->conn->quote_name($this->db_name) . ".$table";
+		if ($this->db_name) {
+            $table = $this->conn->quote_name($this->db_name) . ".$table";
+        }
 
 		return $table;
 	}
@@ -328,11 +345,13 @@ class Table
 	 */
 	public function get_relationship($name, $strict=false)
 	{
-		if ($this->has_relationship($name))
-			return $this->relationships[$name];
+		if ($this->has_relationship($name)) {
+            return $this->relationships[$name];
+        }
 
-		if ($strict)
-			throw new RelationshipException("Relationship named $name has not been declared for class: {$this->class->getName()}");
+		if ($strict) {
+            throw new RelationshipException("Relationship named $name has not been declared for class: {$this->class->getName()}");
+        }
 
 		return null;
 	}
@@ -399,7 +418,7 @@ class Table
 
 		$table_name = $this->get_fully_qualified_table_name($quote_name);
 		$conn = $this->conn;
-		$this->columns = Cache::get("get_meta_data-$table_name", function() use ($conn, $table_name) { return $conn->columns($table_name); });
+		$this->columns = Cache::get("get_meta_data-$table_name", fn() => $conn->columns($table_name));
 	}
 
 	/**
@@ -411,12 +430,13 @@ class Table
 	 */
 	private function map_names(&$hash, &$map)
 	{
-		$ret = array();
+		$ret = [];
 
 		foreach ($hash as $name => &$value)
 		{
-			if (array_key_exists($name,$map))
-				$name = $map[$name];
+			if (array_key_exists($name,$map)) {
+                $name = $map[$name];
+            }
 
 			$ret[$name] = $value;
 		}
@@ -425,65 +445,69 @@ class Table
 
 	private function &process_data($hash)
 	{
-		if (!$hash)
-			return $hash;
+		if (!$hash) {
+            return $hash;
+        }
 
 		$date_class = Config::instance()->get_date_class();
 		foreach ($hash as $name => &$value)
 		{
-			if ($value instanceof $date_class || $value instanceof \DateTime)
-			{
-				if (isset($this->columns[$name]) && $this->columns[$name]->type == Column::DATE)
-					$hash[$name] = $this->conn->date_to_string($value);
-				else
-					$hash[$name] = $this->conn->datetime_to_string($value);
-			}
-			else if (is_bool($value))
-				$hash[$name] = $value ? 'true' : 'false';
-			else
-				$hash[$name] = $value;
+			if ($value instanceof $date_class || $value instanceof \DateTime) {
+                if (isset($this->columns[$name]) && $this->columns[$name]->type == Column::DATE) {
+                    $hash[$name] = $this->conn->date_to_string($value);
+                } else {
+                    $hash[$name] = $this->conn->datetime_to_string($value);
+                }
+            } elseif (is_bool($value)) {
+                $hash[$name] = $value ? 'true' : 'false';
+            } else {
+                $hash[$name] = $value;
+            }
 		}
 		return $hash;
 	}
 
 	private function set_primary_key()
 	{
-		if (($pk = $this->class->getStaticPropertyValue('pk',null)) || ($pk = $this->class->getStaticPropertyValue('primary_key',null)))
-			$this->pk = is_array($pk) ? $pk : array($pk);
-		else
+		if (($pk = $this->class->getStaticPropertyValue('pk',null)) || ($pk = $this->class->getStaticPropertyValue('primary_key',null))) {
+            $this->pk = is_array($pk) ? $pk : [$pk];
+        } else
 		{
-			$this->pk = array();
+			$this->pk = [];
 
 			foreach ($this->columns as $c)
 			{
-				if ($c->pk)
-					$this->pk[] = $c->inflected_name;
+				if ($c->pk) {
+                    $this->pk[] = $c->inflected_name;
+                }
 			}
 		}
 	}
 
 	private function set_table_name()
 	{
-		if (($table = $this->class->getStaticPropertyValue('table',null)) || ($table = $this->class->getStaticPropertyValue('table_name',null)))
-			$this->table = $table;
-		else
+		if (($table = $this->class->getStaticPropertyValue('table',null)) || ($table = $this->class->getStaticPropertyValue('table_name',null))) {
+            $this->table = $table;
+        } else
 		{
 			// infer table name from the class name
 			$this->table = Inflector::instance()->tableize($this->class->getName());
 
 			// strip namespaces from the table name if any
-			$parts = explode('\\',$this->table);
+			$parts = explode('\\',(string) $this->table);
 			$this->table = $parts[count($parts)-1];
 		}
 
-		if (($db = $this->class->getStaticPropertyValue('db',null)) || ($db = $this->class->getStaticPropertyValue('db_name',null)))
-			$this->db_name = $db;
+		if (($db = $this->class->getStaticPropertyValue('db',null)) || ($db = $this->class->getStaticPropertyValue('db_name',null))) {
+            $this->db_name = $db;
+        }
 	}
 
 	private function set_cache()
 	{
-		if (!Cache::$adapter)
-			return;
+		if (!Cache::$adapter) {
+            return;
+        }
 
 		$model_class_name = $this->class->name;
 		$this->cache_individual_model = $model_class_name::$cache;
@@ -499,11 +523,13 @@ class Table
 
 	private function set_sequence_name()
 	{
-		if (!$this->conn->supports_sequences())
-			return;
+		if (!$this->conn->supports_sequences()) {
+            return;
+        }
 
-		if (!($this->sequence = $this->class->getStaticPropertyValue('sequence')))
-			$this->sequence = $this->conn->get_sequence_name($this->table,$this->pk[0]);
+		if (!($this->sequence = $this->class->getStaticPropertyValue('sequence'))) {
+            $this->sequence = $this->conn->get_sequence_name($this->table,$this->pk[0]);
+        }
 	}
 
 	private function set_associations()
@@ -513,13 +539,15 @@ class Table
 
 		foreach ($this->class->getStaticProperties() as $name => $definitions)
 		{
-			if (!$definitions)# || !is_array($definitions))
-				continue;
+			if (!$definitions) {
+                # || !is_array($definitions))
+                continue;
+            }
 
 			foreach (wrap_strings_in_arrays($definitions) as $definition)
 			{
 				$relationship = null;
-				$definition += array('namespace' => $namespace);
+				$definition += ['namespace' => $namespace];
 
 				switch ($name)
 				{
@@ -540,8 +568,9 @@ class Table
 						break;
 				}
 
-				if ($relationship)
-					$this->add_relationship($relationship);
+				if ($relationship) {
+                    $this->add_relationship($relationship);
+                }
 			}
 		}
 	}
@@ -556,31 +585,35 @@ class Table
 	 */
 	private function set_delegates()
 	{
-		$delegates = $this->class->getStaticPropertyValue('delegate',array());
-		$new = array();
+		$delegates = $this->class->getStaticPropertyValue('delegate',[]);
+		$new = [];
 
-		if (!array_key_exists('processed', $delegates))
-			$delegates['processed'] = false;
+		if (!array_key_exists('processed', $delegates)) {
+            $delegates['processed'] = false;
+        }
 
-		if (!empty($delegates) && !$delegates['processed'])
+		if (!$delegates['processed'])
 		{
 			foreach ($delegates as &$delegate)
 			{
-				if (!is_array($delegate) || !isset($delegate['to']))
-					continue;
+				if (!is_array($delegate) || !isset($delegate['to'])) {
+                    continue;
+                }
 
-				if (!isset($delegate['prefix']))
-					$delegate['prefix'] = null;
+				if (!isset($delegate['prefix'])) {
+                    $delegate['prefix'] = null;
+                }
 
-				$new_delegate = array(
+				$new_delegate = [
 					'to'		=> $delegate['to'],
 					'prefix'	=> $delegate['prefix'],
-					'delegate'	=> array());
+					'delegate'	=> []];
 
 				foreach ($delegate as $name => $value)
 				{
-					if (is_numeric($name))
-						$new_delegate['delegate'][] = $value;
+					if (is_numeric($name)) {
+                        $new_delegate['delegate'][] = $value;
+                    }
 				}
 
 				$new[] = $new_delegate;
@@ -591,16 +624,14 @@ class Table
 		}
 	}
 
-	/**
-	 * @deprecated Model.php now checks for get|set_ methods via method_exists so there is no need for declaring static g|setters.
-	 */
-	private function set_setters_and_getters()
+    private function set_setters_and_getters()
 	{
-		$getters = $this->class->getStaticPropertyValue('getters', array());
-		$setters = $this->class->getStaticPropertyValue('setters', array());
+		$getters = $this->class->getStaticPropertyValue('getters', []);
+		$setters = $this->class->getStaticPropertyValue('setters', []);
 
-		if (!empty($getters) || !empty($setters))
-			trigger_error('static::$getters and static::$setters are deprecated. Please define your setters and getters by declaring methods in your model prefixed with get_ or set_. See
+		if (!empty($getters) || !empty($setters)) {
+            trigger_error('static::$getters and static::$setters are deprecated. Please define your setters and getters by declaring methods in your model prefixed with get_ or set_. See
 			http://www.phpactiverecord.org/projects/main/wiki/Utilities#attribute-setters and http://www.phpactiverecord.org/projects/main/wiki/Utilities#attribute-getters on how to make use of this option.', E_USER_DEPRECATED);
+        }
 	}
 }

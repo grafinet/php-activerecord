@@ -9,11 +9,10 @@ namespace ActiveRecord;
  *
  * @package ActiveRecord
  */
-class SQLBuilder
+class SQLBuilder implements \Stringable
 {
 	private $connection;
 	private $operation = 'SELECT';
-	private $table;
 	private $select = '*';
 	private $joins;
 	private $order;
@@ -25,7 +24,7 @@ class SQLBuilder
 
 	// for where
 	private $where;
-	private $where_values = array();
+	private $where_values = [];
 
 	// for insert/update
 	private $data;
@@ -38,21 +37,19 @@ class SQLBuilder
 	 * @param string $table Name of a table
 	 * @throws ActiveRecordException if connection was invalid
 	 */
-	public function __construct($connection, $table)
+	public function __construct($connection, private $table)
 	{
-		if (!$connection)
-			throw new ActiveRecordException('A valid database connection is required.');
+		if (!$connection) {
+            throw new ActiveRecordException('A valid database connection is required.');
+        }
 
 		$this->connection	= $connection;
-		$this->table		= $table;
 	}
 
 	/**
-	 * Returns the SQL string.
-	 *
-	 * @return string
-	 */
-	public function __toString()
+     * Returns the SQL string.
+     */
+    public function __toString(): string
 	{
 		return $this->to_s();
 	}
@@ -65,7 +62,7 @@ class SQLBuilder
 	 */
 	public function to_s()
 	{
-		$func = 'build_' . strtolower($this->operation);
+		$func = 'build_' . strtolower((string) $this->operation);
 		return $this->$func();
 	}
 
@@ -76,13 +73,15 @@ class SQLBuilder
 	 */
 	public function bind_values()
 	{
-		$ret = array();
+		$ret = [];
 
-		if ($this->data)
-			$ret = array_values($this->data);
+		if ($this->data) {
+            $ret = array_values($this->data);
+        }
 
-		if ($this->get_where_values())
-			$ret = array_merge($ret,$this->get_where_values());
+		if ($this->get_where_values()) {
+            $ret = array_merge($ret,$this->get_where_values());
+        }
 
 		return array_flatten($ret);
 	}
@@ -143,14 +142,16 @@ class SQLBuilder
 
 	public function insert($hash, $pk=null, $sequence_name=null)
 	{
-		if (!is_hash($hash))
-			throw new ActiveRecordException('Inserting requires a hash.');
+		if (!is_hash($hash)) {
+            throw new ActiveRecordException('Inserting requires a hash.');
+        }
 
 		$this->operation = 'INSERT';
 		$this->data = $hash;
 
-		if ($pk && $sequence_name)
-			$this->sequence = array($pk,$sequence_name);
+		if ($pk && $sequence_name) {
+            $this->sequence = [$pk,$sequence_name];
+        }
 
 		return $this;
 	}
@@ -159,12 +160,13 @@ class SQLBuilder
 	{
 		$this->operation = 'UPDATE';
 
-		if (is_hash($mixed))
-			$this->data = $mixed;
-		elseif (is_string($mixed))
-			$this->update = $mixed;
-		else
-			throw new ActiveRecordException('Updating requires a hash or string.');
+		if (is_hash($mixed)) {
+            $this->data = $mixed;
+        } elseif (is_string($mixed)) {
+            $this->update = $mixed;
+        } else {
+            throw new ActiveRecordException('Updating requires a hash or string.');
+        }
 
 		return $this;
 	}
@@ -181,48 +183,51 @@ class SQLBuilder
 	 */
 	public static function reverse_order($order)
 	{
-		if (!trim((string)$order))
-			return $order;
+		if (trim((string)$order) === '' || trim((string)$order) === '0') {
+            return $order;
+        }
 
-		$parts = explode(',',$order);
+		$parts = explode(',',(string) $order);
 
 		for ($i=0,$n=count($parts); $i<$n; ++$i)
 		{
-			$v = strtolower($parts[$i]);
+			$v = strtolower((string) $parts[$i]);
 
-			if (strpos($v,' asc') !== false)
-				$parts[$i] = preg_replace('/asc/i','DESC',$parts[$i]);
-			elseif (strpos($v,' desc') !== false)
-				$parts[$i] = preg_replace('/desc/i','ASC',$parts[$i]);
-			else
-				$parts[$i] .= ' DESC';
+			if (str_contains($v,' asc')) {
+                $parts[$i] = preg_replace('/asc/i','DESC',(string) $parts[$i]);
+            } elseif (str_contains($v,' desc')) {
+                $parts[$i] = preg_replace('/desc/i','ASC',(string) $parts[$i]);
+            } else {
+                $parts[$i] .= ' DESC';
+            }
 		}
 		return implode(',',$parts);
 	}
 
 	/**
-	 * Converts a string like "id_and_name_or_z" into a conditions value like array("id=? AND name=? OR z=?", values, ...).
-	 *
-	 * @param Connection $connection
-	 * @param string $name Underscored string
-	 * @param array $values Array of values for the field names. This is used
-	 *   to determine what kind of bind marker to use: =?, IN(?), IS NULL
-	 * @param array $map A hash of "mapped_column_name" => "real_column_name"
-	 * @return array A conditions array in the form array(sql_string, value1, value2,...)
-	 */
-	public static function create_conditions_from_underscored_string(Connection $connection, $name, &$values=array(), &$map=null)
+     * Converts a string like "id_and_name_or_z" into a conditions value like array("id=? AND name=? OR z=?", values, ...).
+     *
+     * @param string $name Underscored string
+     * @param array $values Array of values for the field names. This is used
+     *   to determine what kind of bind marker to use: =?, IN(?), IS NULL
+     * @param array $map A hash of "mapped_column_name" => "real_column_name"
+     * @return array A conditions array in the form array(sql_string, value1, value2,...)
+     */
+    public static function create_conditions_from_underscored_string(Connection $connection, $name, &$values=[], &$map=null)
 	{
-		if (!$name)
-			return null;
+		if (!$name) {
+            return null;
+        }
 
 		$parts = preg_split('/(_and_|_or_)/i',$name,-1,PREG_SPLIT_DELIM_CAPTURE);
 		$num_values = $values ? count($values) : 0;
-		$conditions = array('');
+		$conditions = [''];
 
 		for ($i=0,$j=0,$n=count($parts); $i<$n; $i+=2,++$j)
 		{
-			if ($i >= 2)
-				$conditions[0] .= preg_replace(array('/_and_/i','/_or_/i'),array(' AND ',' OR '),$parts[$i-1]);
+			if ($i >= 2) {
+                $conditions[0] .= preg_replace(['/_and_/i','/_or_/i'],[' AND ',' OR '],$parts[$i-1]);
+            }
 
 			if ($j < $num_values)
 			{
@@ -231,11 +236,13 @@ class SQLBuilder
 					$bind = is_array($values[$j]) ? ' IN(?)' : '=?';
 					$conditions[] = $values[$j];
 				}
-				else
-					$bind = ' IS NULL';
+				else {
+                    $bind = ' IS NULL';
+                }
 			}
-			else
-				$bind = ' IS NULL';
+			else {
+                $bind = ' IS NULL';
+            }
 
 			// map to correct name if $map was supplied
 			$name = $map && isset($map[$parts[$i]]) ? $map[$parts[$i]] : $parts[$i];
@@ -253,10 +260,10 @@ class SQLBuilder
 	 * @param array $map A hash of "mapped_column_name" => "real_column_name"
 	 * @return array A hash of array(name => value, ...)
 	 */
-	public static function create_hash_from_underscored_string($name, &$values=array(), &$map=null)
+	public static function create_hash_from_underscored_string($name, &$values=[], &$map=null)
 	{
 		$parts = preg_split('/(_and_|_or_)/i',$name);
-		$hash = array();
+		$hash = [];
 
 		for ($i=0,$n=count($parts); $i<$n; ++$i)
 		{
@@ -274,9 +281,9 @@ class SQLBuilder
 	 * @param array $hash
 	 * @return array $new
 	 */
-	private function prepend_table_name_to_fields($hash=array())
+	private function prepend_table_name_to_fields($hash=[])
 	{
-		$new = array();
+		$new = [];
 		$table = $this->connection->quote_name($this->table);
 
 		foreach ($hash as $key => $value)
@@ -290,10 +297,10 @@ class SQLBuilder
 
 	private function apply_where_conditions($args)
 	{
-		require_once 'Expressions.php';
+		require_once __DIR__ . '/Expressions.php';
 		$num_args = count($args);
 
-		if ($num_args == 1 && is_hash($args[0]))
+		if ($num_args === 1 && is_hash($args[0]))
 		{
 			$hash = is_null($this->joins) ? $args[0] : $this->prepend_table_name_to_fields($args[0]);
 			$e = new Expressions($this->connection,$hash);
@@ -305,7 +312,7 @@ class SQLBuilder
 			// if the values has a nested array then we'll need to use Expressions to expand the bind marker for us
 			$values = array_slice($args,1);
 
-			foreach ($values as $name => &$value)
+			foreach ($values as &$value)
 			{
 				if (is_array($value))
 				{
@@ -327,16 +334,19 @@ class SQLBuilder
 	{
 		$sql = "DELETE FROM $this->table";
 
-		if ($this->where)
-			$sql .= " WHERE $this->where";
+		if ($this->where) {
+            $sql .= " WHERE $this->where";
+        }
 
 		if ($this->connection->accepts_limit_and_order_for_update_and_delete())
 		{
-			if ($this->order)
-				$sql .= " ORDER BY $this->order";
+			if ($this->order) {
+                $sql .= " ORDER BY $this->order";
+            }
 
-			if ($this->limit)
-				$sql = $this->connection->limit($sql,null, $this->limit);
+			if ($this->limit) {
+                $sql = $this->connection->limit($sql,null, $this->limit);
+            }
 		}
 
 		return $sql;
@@ -344,7 +354,7 @@ class SQLBuilder
 
 	private function build_insert()
 	{
-		require_once 'Expressions.php';
+		require_once __DIR__ . '/Expressions.php';
 		$keys = implode(',',$this->quoted_key_names());
 
 		if ($this->sequence)
@@ -353,8 +363,9 @@ class SQLBuilder
 				"INSERT INTO $this->table($keys," . $this->connection->quote_name($this->sequence[0]) .
 				") VALUES(?," . $this->connection->next_sequence_value($this->sequence[1]) . ")";
 		}
-		else
-			$sql = "INSERT INTO $this->table($keys) VALUES(?)";
+		else {
+            $sql = "INSERT INTO $this->table($keys) VALUES(?)";
+        }
 
 		$e = new Expressions($this->connection,$sql,array_values($this->data));
 		return $e->to_s();
@@ -364,46 +375,52 @@ class SQLBuilder
 	{
 		$sql = "SELECT $this->select FROM $this->table";
 
-		if ($this->joins)
-			$sql .= ' ' . $this->joins;
+		if ($this->joins) {
+            $sql .= ' ' . $this->joins;
+        }
 
-		if ($this->where)
-			$sql .= " WHERE $this->where";
+		if ($this->where) {
+            $sql .= " WHERE $this->where";
+        }
 
-		if ($this->group)
-			$sql .= " GROUP BY $this->group";
+		if ($this->group) {
+            $sql .= " GROUP BY $this->group";
+        }
 
-		if ($this->having)
-			$sql .= " HAVING $this->having";
+		if ($this->having) {
+            $sql .= " HAVING $this->having";
+        }
 
-		if ($this->order)
-			$sql .= " ORDER BY $this->order";
+		if ($this->order) {
+            $sql .= " ORDER BY $this->order";
+        }
 
-		if ($this->limit || $this->offset)
-			$sql = $this->connection->limit($sql,$this->offset,$this->limit);
+		if ($this->limit || $this->offset) {
+            $sql = $this->connection->limit($sql,$this->offset,$this->limit);
+        }
 
 		return $sql;
 	}
 
 	private function build_update()
 	{
-		if (strlen((string)$this->update) > 0)
-			$set = $this->update;
-		else
-			$set = implode('=?, ', $this->quoted_key_names()) . '=?';
+		$set = (string)$this->update !== '' ? $this->update : implode('=?, ', $this->quoted_key_names()) . '=?';
 
 		$sql = "UPDATE $this->table SET $set";
 
-		if ($this->where)
-			$sql .= " WHERE $this->where";
+		if ($this->where) {
+            $sql .= " WHERE $this->where";
+        }
 
 		if ($this->connection->accepts_limit_and_order_for_update_and_delete())
 		{
-			if ($this->order)
-				$sql .= " ORDER BY $this->order";
+			if ($this->order) {
+                $sql .= " ORDER BY $this->order";
+            }
 
-			if ($this->limit)
-				$sql = $this->connection->limit($sql,null,$this->limit);
+			if ($this->limit) {
+                $sql = $this->connection->limit($sql,null,$this->limit);
+            }
 		}
 
 		return $sql;
@@ -411,7 +428,7 @@ class SQLBuilder
 
 	private function quoted_key_names()
 	{
-		$keys = array();
+		$keys = [];
 
 		foreach ($this->data as $key => $value)
 			$keys[] = $this->connection->quote_name($key);

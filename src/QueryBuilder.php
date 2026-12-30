@@ -26,7 +26,6 @@ use function array_diff_key;
 use function array_flip;
 use function array_merge;
 use function basename;
-use function get_class;
 use function implode;
 use function ltrim;
 use function sprintf;
@@ -35,8 +34,8 @@ use function str_replace;
 /** @template T */
 final class QueryBuilder
 {
-    public const ORDER_ASC = 'ASC';
-    public const ORDER_DESC = 'DESC';
+    public const string ORDER_ASC = 'ASC';
+    public const string ORDER_DESC = 'DESC';
 
     private array $select = [];
     private ?string $from = null;
@@ -56,7 +55,6 @@ final class QueryBuilder
 
     /**
      * @param class-string<T>|null $modelClass
-     * @param string|null $tableAlias
      */
     public function __construct(
         private readonly ?string $modelClass,
@@ -116,7 +114,6 @@ final class QueryBuilder
 
     /**
      * @see Model::delete_all()
-     * @return int
      */
     public function deleteAll(): int
     {
@@ -130,8 +127,6 @@ final class QueryBuilder
 
     /**
      * @see Model::update_all()
-     * @param array $setValues
-     * @return int
      */
     public function updateAll(array $setValues = []): int
     {
@@ -242,19 +237,15 @@ final class QueryBuilder
         $join = ltrim(sprintf('%s JOIN %s', $type, $tableName));
         if (null !== $on) {
             $join .= " ON({$on})";
-            if ($on instanceof Operator and $on->hasValue()) {
+            if ($on instanceof Operator && $on->hasValue()) {
                 if ($on instanceof In) {
                     throw new RuntimeException(
-                        sprintf('Unsupported operator type %s for method %s', get_class($on), __METHOD__)
+                        sprintf('Unsupported operator type %s for method %s', $on::class, __METHOD__)
                     );
                 }
                 $value = $on->getValue();
-                if ($value instanceof ValueBag) {
-                    $values = $value->getValues();
-                } else {
-                    $values = [$value];
-                }
-                if ($values) {
+                $values = $value instanceof ValueBag ? $value->getValues() : [$value];
+                if ($values !== []) {
                     $this->joinsParameters = array_merge($this->joinsParameters, $values);
                 }
             }
@@ -277,14 +268,10 @@ final class QueryBuilder
     {
         if ($where instanceof Operator && $where->hasValue()) {
             $value = $where->getValue();
-            if ($value instanceof ValueBag) {
-                $values = $value->getValues();
-            } else {
-                $values = [$value];
-            }
+            $values = $value instanceof ValueBag ? $value->getValues() : [$value];
         }
         $this->where[] = (string)$where;
-        if ($values) {
+        if ($values !== []) {
             $this->whereParameters = array_merge($this->whereParameters, $values);
         }
         return $this;
@@ -299,14 +286,10 @@ final class QueryBuilder
     {
         if ($where instanceof Operator && $where->hasValue()) {
             $value = $where->getValue();
-            if ($value instanceof ValueBag) {
-                $values = $value->getValues();
-            } else {
-                $values = [$value];
-            }
+            $values = $value instanceof ValueBag ? $value->getValues() : [$value];
         }
         $this->orWhere[] = (string)$where;
-        if ($values) {
+        if ($values !== []) {
             $this->orWhereParameters = array_merge($this->orWhereParameters, $values);
         }
         return $this;
@@ -323,18 +306,14 @@ final class QueryBuilder
         if ($having instanceof Operator && $having->hasValue()) {
             if ($having instanceof In) {
                 throw new RuntimeException(
-                    sprintf('Unsupported operator type %s for method %s', get_class($having), __METHOD__)
+                    sprintf('Unsupported operator type %s for method %s', $having::class, __METHOD__)
                 );
             }
             $value = $having->getValue();
-            if ($value instanceof ValueBag) {
-                $values = $value->getValues();
-            } else {
-                $values = [$value];
-            }
+            $values = $value instanceof ValueBag ? $value->getValues() : [$value];
         }
         $this->having[] = (string)$having;
-        if ($values) {
+        if ($values !== []) {
             $this->havingParameters = array_merge($this->havingParameters, $values);
         }
         return $this;

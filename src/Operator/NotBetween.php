@@ -6,7 +6,8 @@ use function sprintf;
 
 class NotBetween extends Between
 {
-    public function __toString()
+    #[\Override]
+    public function __toString(): string
     {
         return sprintf('%s NOT BETWEEN ? AND ?', $this->columnName);
     }

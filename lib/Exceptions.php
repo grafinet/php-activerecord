@@ -41,8 +41,9 @@ class DatabaseException extends ActiveRecordException
 				implode(", ",$adapter_or_string_or_mystery->errorInfo()),
 				intval($adapter_or_string_or_mystery->errorCode()));
 		}
-		else
-			parent::__construct($adapter_or_string_or_mystery);
+		else {
+            parent::__construct($adapter_or_string_or_mystery);
+        }
 	}
 }
 

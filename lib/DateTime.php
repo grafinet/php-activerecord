@@ -4,6 +4,8 @@
  */
 namespace ActiveRecord;
 
+use ReturnTypeWillChange;
+
 /**
  * An extension of PHP's DateTime class to provide dirty flagging and easier formatting options.
  *
@@ -33,7 +35,7 @@ namespace ActiveRecord;
  * @package ActiveRecord
  * @see http://php.net/manual/en/class.datetime.php
  */
-class DateTime extends \DateTime implements DateTimeInterface
+class DateTime extends \DateTime implements DateTimeInterface, \Stringable
 {
 	/**
 	 * Default format used for format() and __toString()
@@ -43,7 +45,7 @@ class DateTime extends \DateTime implements DateTimeInterface
 	/**
 	 * Pre-defined format strings.
 	 */
-	public static $FORMATS = array(
+	public static $FORMATS = [
 		'db'      => 'Y-m-d H:i:s',
 		'number'  => 'YmdHis',
 		'time'    => 'H:i',
@@ -59,7 +61,7 @@ class DateTime extends \DateTime implements DateTimeInterface
 		'rfc2822' => \DateTime::RFC2822,
 		'rfc3339' => \DateTime::RFC3339,
 		'rss'     => \DateTime::RSS,
-		'w3c'     => \DateTime::W3C);
+		'w3c'     => \DateTime::W3C];
 
 	private $model;
 	private $attribute_name;
@@ -102,12 +104,14 @@ class DateTime extends \DateTime implements DateTimeInterface
 	public static function get_format($format=null)
 	{
 		// use default format if no format specified
-		if (!$format)
-			$format = self::$DEFAULT_FORMAT;
+		if (!$format) {
+            $format = self::$DEFAULT_FORMAT;
+        }
 
 		// format is a friendly
-		if (array_key_exists($format, self::$FORMATS))
-			 return self::$FORMATS[$format];
+		if (array_key_exists($format, self::$FORMATS)) {
+            return self::$FORMATS[$format];
+        }
 
 		// raw format
 		return $format;
@@ -120,15 +124,16 @@ class DateTime extends \DateTime implements DateTimeInterface
 	public static function createFromFormat($format, $time, $tz = null): \DateTime|false
 	{
 		$phpDate = $tz ? parent::createFromFormat($format, $time, $tz) : parent::createFromFormat($format, $time);
-		if (!$phpDate)
-			return false;
+		if (!$phpDate) {
+            return false;
+        }
 		// convert to this class using the timestamp
 		$ourDate = new static('', $phpDate->getTimezone());
 		$ourDate->setTimestamp($phpDate->getTimestamp());
 		return $ourDate;
 	}
 
-	public function __toString()
+	public function __toString(): string
 	{
 		return $this->format();
 	}
@@ -149,8 +154,9 @@ class DateTime extends \DateTime implements DateTimeInterface
 
 	private function flag_dirty()
 	{
-		if ($this->model)
-			$this->model->flag_dirty($this->attribute_name);
+		if ($this->model) {
+            $this->model->flag_dirty($this->attribute_name);
+        }
 	}
 
 	public function setDate(int $year, int $month, int $day): \DateTime
@@ -182,13 +188,14 @@ class DateTime extends \DateTime implements DateTimeInterface
 		$this->flag_dirty();
 		return parent::setTimezone($timezone);
 	}
-	
-	public function modify($modify): \DateTime|false
+
+	#[ReturnTypeWillChange]
+	public function modify($modify): \DateTime
 	{
 		$this->flag_dirty();
 		return parent::modify($modify);
 	}
-	
+
 	public function add($interval): \DateTime
 	{
 		$this->flag_dirty();

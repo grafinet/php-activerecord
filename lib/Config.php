@@ -48,7 +48,7 @@ class Config extends Singleton
 	 *
 	 * @var array
 	 */
-	private $connections = array();
+	private $connections = [];
 
 	/**
 	 * Directory for the auto_loading of model classes.
@@ -79,13 +79,6 @@ class Config extends Singleton
 	 * @var string
 	 */
 	private $date_class = 'ActiveRecord\\DateTime';
-
-	/**
-	 * The format to serialize DateTime values into.
-	 *
-	 * @var string
-	 */
-	private $date_format = \DateTime::ISO8601;
 
 	/**
 	 * Allows config initialization using a closure.
@@ -132,11 +125,13 @@ class Config extends Singleton
 	 */
 	public function set_connections($connections, $default_connection=null)
 	{
-		if (!is_array($connections))
-			throw new ConfigException("Connections must be an array");
+		if (!is_array($connections)) {
+            throw new ConfigException("Connections must be an array");
+        }
 
-		if ($default_connection)
-			$this->set_default_connection($default_connection);
+		if ($default_connection) {
+            $this->set_default_connection($default_connection);
+        }
 
 		$this->connections = $connections;
 	}
@@ -159,8 +154,9 @@ class Config extends Singleton
 	 */
 	public function get_connection($name)
 	{
-		if (array_key_exists($name, $this->connections))
-			return $this->connections[$name];
+		if (array_key_exists($name, $this->connections)) {
+            return $this->connections[$name];
+        }
 
 		return null;
 	}
@@ -172,8 +168,7 @@ class Config extends Singleton
 	 */
 	public function get_default_connection_string()
 	{
-		return array_key_exists($this->default_connection,$this->connections) ?
-			$this->connections[$this->default_connection] : null;
+		return $this->connections[$this->default_connection] ?? null;
 	}
 
 	/**
@@ -216,8 +211,9 @@ class Config extends Singleton
 	 */
 	public function get_model_directory()
 	{
-		if ($this->model_directory && !file_exists($this->model_directory))
-			throw new ConfigException('Invalid or non-existent directory: '.$this->model_directory);
+		if ($this->model_directory && !file_exists($this->model_directory)) {
+            throw new ConfigException('Invalid or non-existent directory: '.$this->model_directory);
+        }
 
 		return $this->model_directory;
 	}
@@ -234,12 +230,11 @@ class Config extends Singleton
 	}
 
 	/**
-	 * Sets the logger object for future SQL logging
-	 *
-	 * @param ActiveRecordLogger $logger
-	 * @return void
-	 */
-	public function set_logger(ActiveRecordLogger $logger)
+     * Sets the logger object for future SQL logging
+     *
+     * @return void
+     */
+    public function set_logger(ActiveRecordLogger $logger)
 	{
 		$this->logger = $logger;
 	}
@@ -268,15 +263,17 @@ class Config extends Singleton
 	{
 		try {
 			$klass = Reflections::instance()->add($date_class)->get($date_class);
-		} catch (\ReflectionException $e) {
+		} catch (\ReflectionException) {
 			throw new ConfigException("Cannot find date class");
 		}
 
-		if (!$klass->hasMethod('format') || !$klass->getMethod('format')->isPublic())
-			throw new ConfigException('Given date class must have a "public format($format = null)" method');
+		if (!$klass->hasMethod('format') || !$klass->getMethod('format')->isPublic()) {
+            throw new ConfigException('Given date class must have a "public format($format = null)" method');
+        }
 
-		if (!$klass->hasMethod('createFromFormat') || !$klass->getMethod('createFromFormat')->isPublic())
-			throw new ConfigException('Given date class must have a "public static createFromFormat($format, $time)" method');
+		if (!$klass->hasMethod('createFromFormat') || !$klass->getMethod('createFromFormat')->isPublic()) {
+            throw new ConfigException('Given date class must have a "public static createFromFormat($format, $time)" method');
+        }
 
 		$this->date_class = $date_class;
 	}
@@ -286,19 +283,15 @@ class Config extends Singleton
 		return $this->date_class;
 	}
 
-	/**
-	 * @deprecated
-	 */
-	public function get_date_format()
+	#[\Deprecated]
+    public function get_date_format()
 	{
 		trigger_error('Use ActiveRecord\Serialization::$DATETIME_FORMAT. Config::get_date_format() has been deprecated.', E_USER_DEPRECATED);
 		return Serialization::$DATETIME_FORMAT;
 	}
 
-	/**
-	 * @deprecated
-	 */
-	public function set_date_format($format)
+	#[\Deprecated]
+    public function set_date_format($format)
 	{
 		trigger_error('Use ActiveRecord\Serialization::$DATETIME_FORMAT. Config::set_date_format() has been deprecated.', E_USER_DEPRECATED);
 		Serialization::$DATETIME_FORMAT = $format;
@@ -320,7 +313,7 @@ class Config extends Singleton
 	 * @param string $url Url to your cache server.
 	 * @param array $options Array of options
 	 */
-	public function set_cache($url, $options=array())
+	public function set_cache($url, $options=[])
 	{
 		Cache::initialize($url,$options);
 	}

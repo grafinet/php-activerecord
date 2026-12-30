@@ -20,7 +20,7 @@ class FindInSet implements Operator
         return new static($set, $value, $not);
     }
 
-    public function __toString()
+    public function __toString(): string
     {
         if ($this->not) {
             return sprintf('NOT FIND_IN_SET(?, %s)', $this->set);

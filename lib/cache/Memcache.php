@@ -21,7 +21,7 @@ class Memcache
 	public function __construct($options)
 	{
 		$this->memcache = new \Memcache();
-		$options['port'] = isset($options['port']) ? $options['port'] : self::DEFAULT_PORT;
+		$options['port'] ??= self::DEFAULT_PORT;
 
 		if (!@$this->memcache->connect($options['host'], $options['port'])) {
 			if ($error = error_get_last()) {

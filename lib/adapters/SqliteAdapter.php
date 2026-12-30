@@ -2,9 +2,12 @@
 /**
  * @package ActiveRecord
  */
+
 namespace ActiveRecord;
 
+use Override;
 use PDO;
+use PDOStatement;
 
 /**
  * Adapter for SQLite.
@@ -14,104 +17,122 @@ use PDO;
 class SqliteAdapter extends Connection
 {
 
-	static $datetime_format = 'Y-m-d H:i:s';
-	private static $cached_connection;
+    static $datetime_format = 'Y-m-d H:i:s';
+    private static PDO|null $cached_connection = null;
 
-	protected function __construct($info)
-	{
-		if ($info->host != ":memory:" && !file_exists($info->host))
-			throw new DatabaseException("Could not find sqlite db: $info->host");
+    /**
+     * @throws DatabaseException
+     */
+    protected function __construct($info)
+    {
+        if ($info->host != ":memory:" && !file_exists($info->host)) {
+            throw new DatabaseException("Could not find sqlite db: $info->host");
+        }
 
-		if (self::$cached_connection == null) {
-			self::$cached_connection = new PDO("sqlite:$info->host",null,null,static::$PDO_OPTIONS);
-		}
-		$this->connection = self::$cached_connection;
-	}
+        if (self::$cached_connection == null) {
+            self::$cached_connection = new PDO("sqlite:$info->host", null, null, static::$PDO_OPTIONS);
+        }
+        $this->connection = self::$cached_connection;
+    }
 
-	public function limit($sql, $offset, $limit)
-	{
-		$offset = is_null($offset) ? '' : intval($offset) . ',';
-		$limit = intval($limit);
-		return "$sql LIMIT {$offset}$limit";
-	}
+    public function limit($sql, $offset, $limit): string
+    {
+        $offset = is_null($offset) ? '' : intval($offset) . ',';
+        $limit = intval($limit);
+        return "$sql LIMIT {$offset}$limit";
+    }
 
-	public function query_column_info($table)
-	{
-		return $this->query("pragma table_info($table)");
-	}
+    /**
+     * @throws DatabaseException
+     */
+    public function query_column_info($table): PDOStatement
+    {
+        return $this->query("pragma table_info($table)");
+    }
 
-	public function query_for_tables()
-	{
-		return $this->query("SELECT name FROM sqlite_master");
-	}
+    /**
+     * @throws DatabaseException
+     */
+    public function query_for_tables(): PDOStatement
+    {
+        return $this->query("SELECT name FROM sqlite_master");
+    }
 
-	public function create_column($column)
-	{
-		$c = new Column();
-		$c->inflected_name  = Inflector::instance()->variablize($column['name']);
-		$c->name            = $column['name'];
-		$c->nullable        = $column['notnull'] ? false : true;
-		$c->pk              = $column['pk'] ? true : false;
-		$c->auto_increment  = in_array(
-				strtoupper($column['type']),
-				array('INT', 'INTEGER')
-			) && $c->pk;
+    public function create_column($column): Column
+    {
+        $c = new Column();
+        $c->inflected_name = Inflector::instance()->variablize($column['name']);
+        $c->name = $column['name'];
+        $c->nullable = !(bool)$column['notnull'];
+        $c->pk = (bool)$column['pk'];
+        $c->auto_increment = in_array(
+                strtoupper((string)$column['type']),
+                ['INT', 'INTEGER']
+            ) && $c->pk;
 
-		$column['type'] = preg_replace('/ +/',' ',$column['type']);
-		$column['type'] = str_replace(array('(',')'),' ',$column['type']);
-		$column['type'] = Utils::squeeze(' ',$column['type']);
-		$matches = explode(' ',$column['type']);
+        $column['type'] = preg_replace('/ +/', ' ', (string)$column['type']);
+        $column['type'] = str_replace(['(', ')'], ' ', $column['type']);
+        $column['type'] = Utils::squeeze(' ', $column['type']);
+        $matches = explode(' ', (string)$column['type']);
 
-		if (!empty($matches))
-		{
-			$c->raw_type = strtolower($matches[0]);
+        if ($matches !== []) {
+            $c->raw_type = strtolower($matches[0]);
 
-			if (count($matches) > 1)
-				$c->length = intval($matches[1]);
-		}
+            if (count($matches) > 1) {
+                $c->length = intval($matches[1]);
+            }
+        }
 
-		$c->map_raw_type();
+        $c->map_raw_type();
 
-		if ($c->type == Column::DATETIME)
-			$c->length = 19;
-		elseif ($c->type == Column::DATE)
-			$c->length = 10;
+        if ($c->type == Column::DATETIME) {
+            $c->length = 19;
+        } elseif ($c->type == Column::DATE) {
+            $c->length = 10;
+        }
 
-		// From SQLite3 docs: The value is a signed integer, stored in 1, 2, 3, 4, 6,
-		// or 8 bytes depending on the magnitude of the value.
-		// so is it ok to assume it's possible an int can always go up to 8 bytes?
-		if ($c->type == Column::INTEGER && !$c->length)
-			$c->length = 8;
+        // From SQLite3 docs: The value is a signed integer, stored in 1, 2, 3, 4, 6,
+        // or 8 bytes depending on the magnitude of the value.
+        // so is it ok to assume it's possible an int can always go up to 8 bytes?
+        if ($c->type == Column::INTEGER && !$c->length) {
+            $c->length = 8;
+        }
 
-		$c->default = $c->cast($column['dflt_value'],$this);
+        $c->default = $c->cast($column['dflt_value'], $this);
 
-		return $c;
-	}
+        return $c;
+    }
 
-	public function set_encoding($charset)
-	{
-		throw new ActiveRecordException("SqliteAdapter::set_charset not supported.");
-	}
+    /**
+     * @throws ActiveRecordException
+     */
+    public function set_encoding($charset): never
+    {
+        throw new ActiveRecordException("SqliteAdapter::set_charset not supported.");
+    }
 
-	public function accepts_limit_and_order_for_update_and_delete() { return true; }
+    #[Override]
+    public function accepts_limit_and_order_for_update_and_delete(): true
+    {
+        return true;
+    }
 
-	public function native_database_types()
-	{
-		return array(
-			'primary_key' => 'integer not null primary key',
-			'string' => array('name' => 'varchar', 'length' => 255),
-			'text' => array('name' => 'text'),
-			'integer' => array('name' => 'integer'),
-			'float' => array('name' => 'float'),
-			'decimal' => array('name' => 'decimal'),
-			'datetime' => array('name' => 'datetime'),
-			'timestamp' => array('name' => 'datetime'),
-			'time' => array('name' => 'time'),
-			'date' => array('name' => 'date'),
-			'binary' => array('name' => 'blob'),
-			'boolean' => array('name' => 'boolean')
-		);
-	}
+    public function native_database_types(): array
+    {
+        return [
+            'primary_key' => 'integer not null primary key',
+            'string' => ['name' => 'varchar', 'length' => 255],
+            'text' => ['name' => 'text'],
+            'integer' => ['name' => 'integer'],
+            'float' => ['name' => 'float'],
+            'decimal' => ['name' => 'decimal'],
+            'datetime' => ['name' => 'datetime'],
+            'timestamp' => ['name' => 'datetime'],
+            'time' => ['name' => 'time'],
+            'date' => ['name' => 'date'],
+            'binary' => ['name' => 'blob'],
+            'boolean' => ['name' => 'boolean']
+        ];
+    }
 
 }
-?>

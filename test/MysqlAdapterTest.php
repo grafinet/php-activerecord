@@ -5,7 +5,9 @@ require_once __DIR__ . '/../lib/adapters/MysqlAdapter.php';
 
 class MysqlAdapterTest extends AdapterTest
 {
-	public function set_up($connection_name=null)
+	public $connection_name;
+    #[\Override]
+    public function set_up($connection_name=null)
 	{
 		parent::set_up('mysql');
 	}
@@ -27,11 +29,11 @@ class MysqlAdapterTest extends AdapterTest
 
 	public function test_limit_with_null_offset_does_not_contain_offset()
 	{
-		$ret = array();
+		$ret = [];
 		$sql = 'SELECT * FROM authors ORDER BY name ASC';
-		$this->conn->query_and_fetch($this->conn->limit($sql,null,1),function($row) use (&$ret) { $ret[] = $row; });
+		$this->conn->query_and_fetch($this->conn->limit($sql,null,1),function($row) use (&$ret): void { $ret[] = $row; });
 
-		$this->assert_true(strpos($this->conn->last_query, 'LIMIT 1') !== false);
+		$this->assert_true(str_contains($this->conn->last_query, 'LIMIT 1'));
 	}
 }
 ?>

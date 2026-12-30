@@ -25,7 +25,7 @@ class Column
 	 * @static
 	 * @var array
 	 */
-	static $TYPE_MAPPING = array(
+	static $TYPE_MAPPING = [
 		'datetime'	=> self::DATETIME,
 		'timestamp'	=> self::DATETIME,
 		'date'		=> self::DATE,
@@ -42,7 +42,7 @@ class Column
 		'numeric'	=> self::DECIMAL,
 		'decimal'	=> self::DECIMAL,
 		'dec'		=> self::DECIMAL,
-		'boolean'	=> self::BOOLEAN);
+		'boolean'	=> self::BOOLEAN];
 
 	/**
 	 * The true name of this column.
@@ -162,8 +162,9 @@ class Column
 	 */
 	public function cast($value, $connection)
 	{
-		if ($value === null)
-			return null;
+		if ($value === null) {
+            return null;
+        }
 
 		switch ($this->type)
 		{
@@ -173,20 +174,23 @@ class Column
 			case self::DECIMAL:	return (double)$value;
 			case self::DATETIME:
 			case self::DATE:
-				if (!$value)
-					return null;
+				if (!$value) {
+                    return null;
+                }
 
 				$date_class = Config::instance()->get_date_class();
 
-				if ($value instanceof $date_class)
-					return $value;
+				if ($value instanceof $date_class) {
+                    return $value;
+                }
 
-				if ($value instanceof \DateTime)
-					return $date_class::createFromFormat(
+				if ($value instanceof \DateTime) {
+                    return $date_class::createFromFormat(
 						Connection::DATETIME_TRANSLATE_FORMAT,
 						$value->format(Connection::DATETIME_TRANSLATE_FORMAT),
 						$value->getTimezone()
 					);
+                }
 
 				return $connection->string_to_datetime($value);
 		}
@@ -199,13 +203,15 @@ class Column
 	 */
 	public function map_raw_type()
 	{
-		if ($this->raw_type == 'integer')
-			$this->raw_type = 'int';
+		if ($this->raw_type == 'integer') {
+            $this->raw_type = 'int';
+        }
 
-		if (array_key_exists($this->raw_type,self::$TYPE_MAPPING))
-			$this->type = self::$TYPE_MAPPING[$this->raw_type];
-		else
-			$this->type = self::STRING;
+		if (array_key_exists($this->raw_type,self::$TYPE_MAPPING)) {
+            $this->type = self::$TYPE_MAPPING[$this->raw_type];
+        } else {
+            $this->type = self::STRING;
+        }
 
 		return $this->type;
 	}

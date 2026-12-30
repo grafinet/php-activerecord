@@ -6,7 +6,8 @@ use function sprintf;
 
 class NotLike extends Like
 {
-    public function __toString()
+    #[\Override]
+    public function __toString(): string
     {
         return sprintf('%s NOT LIKE ?', $this->columnName);
     }

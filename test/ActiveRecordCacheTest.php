@@ -1,21 +1,26 @@
 <?php
 use ActiveRecord\Cache;
 
+/**
+ * @group cache
+ */
 class ActiveRecordCacheTest extends DatabaseTest
 {
-	public function set_up($connection_name=null)
+	#[\Override]
+    public function set_up($connection_name=null)
 	{
 		if (!extension_loaded('memcache'))
 		{
 			$this->markTestSkipped('The memcache extension is not available');
 			return;
 		}
-		
+
 		parent::set_up($connection_name);
 		ActiveRecord\Config::instance()->set_cache('memcache://localhost');
 	}
 
-	public function tear_down()
+	#[\Override]
+    public function tear_down()
 	{
 		Cache::flush();
 		Cache::initialize(null);
@@ -28,7 +33,7 @@ class ActiveRecordCacheTest extends DatabaseTest
 
 	public function test_explicit_default_expire()
 	{
-		ActiveRecord\Config::instance()->set_cache('memcache://localhost',array('expire' => 1));
+		ActiveRecord\Config::instance()->set_cache('memcache://localhost',['expire' => 1]);
 		$this->assert_equals(1,Cache::$options['expire']);
 	}
 
