@@ -42,7 +42,7 @@ class RelationshipTest extends DatabaseTest
             'belongs_to' => Event::find(5),
             'has_one' => Employee::find(1),
             'has_many' => Venue::find(2),
-            default => $ret,
+            default => null,
         };
 	}
 
@@ -567,22 +567,23 @@ class RelationshipTest extends DatabaseTest
 	public function test_eager_loading_has_many_array_of_includes()
 	{
 		Author::$has_many = [['books'], ['awesome_people']];
-		$authors = Author::find([1,4], ['include' => ['books', 'awesome_people']]);
+		$authors = Author::find([1,2], ['include' => ['books', 'awesome_people']]);
 
 		$assocs = ['books', 'awesome_people'];
 
 		foreach ($assocs as $assoc)
 		{
-			$this->assertIsArray($authors[0]->$assoc);
+			$this->assertIsArray($relationship = $authors[0]->$assoc);
 
-			foreach ($authors[0]->$assoc as $a)
+			foreach ($relationship as $a)
 				$this->assert_equals($authors[0]->author_id,$a->author_id);
 		}
 
 		foreach ($assocs as $assoc)
 		{
 			$this->assertIsArray($authors[1]->$assoc);
-			$this->assertTrue($authors[1]->$assoc === [], sprintf('%s should be empty array but is %s', $assoc, var_export($authors[1]->$assoc, true)));
+            $isEmpty = empty($authors[1]->$assoc);
+			$this->assertTrue($isEmpty);
 		}
 
 		$this->assert_sql_has("WHERE author_id IN(?,?)",ActiveRecord\Table::load('Author')->last_sql);

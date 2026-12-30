@@ -1,15 +1,19 @@
 <?php
 
+use ErickSkrauch\PhpCsFixer\Fixers;
+use PhpCsFixer\Runner\Parallel\ParallelConfig;
+
 require_once __DIR__ . '/vendor/autoload.php';
 
-$finder = (new PhpCsFixer\Finder())
+$finder = new PhpCsFixer\Finder()
     ->in(__DIR__ . '/src')
     ->in(__DIR__ . '/lib')
+    ->exclude([__DIR__ . '/tests'])
 ;
 
-return (new PhpCsFixer\Config())
-    ->setParallelConfig(new PhpCsFixer\Runner\Parallel\ParallelConfig(4, 20))
-    ->registerCustomFixers(new \ErickSkrauch\PhpCsFixer\Fixers())
+return new PhpCsFixer\Config()
+    ->setParallelConfig(new ParallelConfig(4, 20))
+    ->registerCustomFixers(new Fixers())
     ->setRules([
         '@PER-CS2.0' => true,
         'braces_position' => [
@@ -39,4 +43,5 @@ return (new PhpCsFixer\Config())
             'keep_on_own_line' => true,
         ],
     ])
-    ->setFinder($finder);
+    ->setFinder($finder)
+;
